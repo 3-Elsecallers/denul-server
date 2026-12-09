@@ -1,0 +1,62 @@
+import { randomUUID } from 'node:crypto';
+import express, { type Express } from 'express';
+import { pinoHttp } from 'pino-http';
+import { errorHandler, notFoundHandler } from './platform/errors.js';
+import type { Logger } from './platform/logger.js';
+
+export interface AppDeps {
+  logger: Logger;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Builds the Express app without listening, so tests can drive it with Supertest.
+ * All API routes live under /api (Nginx forwards /api/* here; everything else goes to web).
+ */
+export function createApp({ logger }: AppDeps): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  // Behind Nginx in every environment: trust only private/loopback proxies for client IPs.
+  app.set('trust proxy', 'loopback, uniquelocal');
+
+  app.use(
+    pinoHttp({
+      logger,
+      // Accept an upstream request ID only if it's a well-formed UUID; otherwise make one.
+      genReqId: (req, res) => {
+        const incoming = req.headers['x-request-id'];
+        const id = typeof incoming === 'string' && UUID_RE.test(incoming) ? incoming : randomUUID();
+        res.setHeader('x-request-id', id);
+        return id;
+      },
+      // Allow-list what is logged about each request. Query strings are dropped (they can hold PHI).
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+      autoLogging: { ignore: (req) => req.url === '/api/health' },
+    }),
+  );
+
+  app.use(express.json({ limit: '100kb' }));
+
+  const api = express.Router();
+
+  // Liveness only. A readiness check that includes the database is added in M2.
+  api.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.use('/api', api);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler(logger));
+
+  return app;
+}
