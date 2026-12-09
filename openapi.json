@@ -1,0 +1,146 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Denul API",
+    "version": "0.1.0",
+    "description": "Generated from the server's Zod contracts. Do not edit by hand."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable, machine-readable error code"
+              },
+              "message": {
+                "type": "string",
+                "description": "Safe to show to the user"
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "message"
+                  ]
+                },
+                "description": "Validation errors only: which fields failed and why"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "description": "Every error response has this shape"
+      },
+      "ClinicProfile": {
+        "type": "object",
+        "properties": {
+          "clinicName": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primaryColor": {
+            "type": "string",
+            "example": "#0F766E"
+          },
+          "accentColor": {
+            "type": "string",
+            "example": "#F59E0B"
+          },
+          "contactPhone": {
+            "type": "string"
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clinicName",
+          "logoUrl",
+          "primaryColor",
+          "accentColor",
+          "contactPhone",
+          "contactEmail",
+          "address"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/clinic": {
+      "get": {
+        "summary": "Public clinic profile (name, branding, contact details)",
+        "tags": [
+          "Clinic"
+        ],
+        "responses": {
+          "200": {
+            "description": "The clinic profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProfile"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The clinic has not been set up yet (clinic_not_configured)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

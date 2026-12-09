@@ -4,3 +4,4 @@ node_modules
 pnpm-lock.yaml
 src/generated/
 prisma/migrations/
+openapi.json

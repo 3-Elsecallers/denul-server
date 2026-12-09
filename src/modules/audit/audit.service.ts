@@ -16,6 +16,8 @@ import * as repo from './audit.repo.js';
  * Naming: <resource>.<verb in past tense>. Extend as features add actions.
  */
 export const AUDIT_ACTIONS = [
+  'clinic.configured',
+  'consultation_type.saved',
   'auth.login_succeeded',
   'auth.login_failed',
   'auth.logged_out',

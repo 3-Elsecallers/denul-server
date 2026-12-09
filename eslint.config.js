@@ -28,6 +28,23 @@ export default defineConfig(
     },
   },
   {
+    // Contracts must use the OpenAPI-extended Zod (spec 000 §3.10).
+    files: ['src/modules/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message: "Import { z } from '../../platform/zod.js' (Zod with .openapi()).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // CommonJS config files (e.g. .dependency-cruiser.cjs) run in Node.
     files: ['**/*.cjs'],
     languageOptions: {

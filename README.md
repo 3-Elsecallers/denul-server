@@ -25,6 +25,9 @@ Express + TypeScript API for Denul. Design docs live in `../docs/`; agent and co
 | `pnpm db:migrate:new --name x`                           | Create a migration **without applying it**: review/edit the SQL first |
 | `pnpm db:migrate`                                        | Apply pending migrations (uses `MIGRATION_DATABASE_URL`, owner role)  |
 | `pnpm db:ownership`                                      | Check each repo only touches its own module's models                  |
+| `pnpm openapi:generate`                                  | Regenerate `openapi.json` from the route contracts (commit it)        |
+| `pnpm openapi:check`                                     | Fail if `openapi.json` is out of date (runs in `pnpm check`)          |
+| `pnpm seed <file.json>`                                  | Configure the clinic and consultation types (see `seed/`)             |
 | `pnpm tsx scripts/pgboss-sql.ts install\|upgrade <from>` | Print pg-boss DDL for a hand-written migration                        |
 
 ## Layout
@@ -42,7 +45,9 @@ The module rules (enforced by `pnpm boundaries`):
 
 - A module imports another module **only** through `<module>.service.ts`.
 - `platform/` never imports from `modules/`.
-- Only `*.repo.ts` files use the database client.
+- Only `*.repo.ts` files use the database client (`platform/db.ts`). Services control transactions through `platform/transaction.ts`.
+- Routes are declared with `defineRoute` (`platform/http.ts`): one declaration is the Express route, its validation, and its OpenAPI contract.
+- Contracts import `z` from `platform/zod.ts`, never from `zod` (ESLint).
 
 ## Docker
 

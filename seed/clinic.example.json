@@ -1,0 +1,23 @@
+{
+  "clinic": {
+    "clinicName": "Example Family Clinic",
+    "legalName": "Example Family Clinic Ltd.",
+    "logoUrl": null,
+    "primaryColor": "#0F766E",
+    "accentColor": "#F59E0B",
+    "contactPhone": "+233200000000",
+    "contactEmail": "hello@example-clinic.test",
+    "address": "1 Example Street, Accra",
+    "termsVersion": "2026-12-01",
+    "privacyVersion": "2026-12-01",
+    "refundPolicyVersion": "2026-12-01"
+  },
+  "consultationTypes": [
+    {
+      "name": "General consultation",
+      "description": "A video consultation with a general practitioner.",
+      "durationMinutes": 20,
+      "feePesewas": 15000
+    }
+  ]
+}

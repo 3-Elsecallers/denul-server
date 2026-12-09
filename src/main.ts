@@ -17,7 +17,7 @@ await startJobs({
   mode: 'producer',
   definitions: jobDefinitions,
 });
-const app = createApp({ logger });
+const app = createApp({ logger, exposeApiDocs: config.NODE_ENV !== 'production' });
 
 const server = app.listen(config.PORT, (error) => {
   if (error) {

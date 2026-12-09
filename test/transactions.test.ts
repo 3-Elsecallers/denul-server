@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { record } from '../src/modules/audit/audit.service.js';
-import { inTransaction, withTransaction } from '../src/platform/db.js';
+import { inTransaction, withTransaction } from '../src/platform/transaction.js';
 import { ownerClient } from './helpers/db.js';
 
 /**

@@ -26,11 +26,11 @@ module.exports = {
       name: 'only-repos-use-db',
       comment:
         'Only *.repo.ts files may import the database client (platform/db.ts). ' +
-        'Exception: the entrypoints, which open and close the connection (initDb/disconnectDb).',
+        'Exception: entrypoints (main, worker, cli/*), which open and close the connection.',
       severity: 'error',
       from: {
         path: '^src/',
-        pathNot: ['\\.repo\\.ts$', '^src/platform/', '^src/(main|worker)\\.ts$'],
+        pathNot: ['\\.repo\\.ts$', '^src/platform/', '^src/(main|worker)\\.ts$', '^src/cli/'],
       },
       to: { path: '^src/platform/db\\.ts$' },
     },

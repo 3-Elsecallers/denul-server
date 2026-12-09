@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import express, { type Express } from 'express';
 import { pinoHttp } from 'pino-http';
+import { clinicConfigRouter } from './modules/clinic-config/clinic-config.routes.js';
 import { errorHandler, notFoundHandler } from './platform/errors.js';
 import type { Logger } from './platform/logger.js';
+import { generateOpenApiDocument } from './platform/openapi.js';
 import { isDatabaseReady } from './platform/readiness.js';
 
 export interface AppDeps {
   logger: Logger;
+  /** Serve the OpenAPI document at /api/openapi.json (never in production). */
+  exposeApiDocs?: boolean;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +19,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Builds the Express app without listening, so tests can drive it with Supertest.
  * All API routes live under /api (Nginx forwards /api/* here; everything else goes to web).
  */
-export function createApp({ logger }: AppDeps): Express {
+export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -59,6 +63,15 @@ export function createApp({ logger }: AppDeps): Express {
     const database = await isDatabaseReady();
     res.status(database ? 200 : 503).json({ status: database ? 'ready' : 'not_ready', database });
   });
+
+  // Module routers. Every route is declared with defineRoute (platform/http.ts).
+  api.use(clinicConfigRouter());
+
+  if (exposeApiDocs) {
+    api.get('/openapi.json', (_req, res) => {
+      res.json(generateOpenApiDocument());
+    });
+  }
 
   app.use('/api', api);
 

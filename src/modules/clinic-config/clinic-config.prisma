@@ -1,0 +1,51 @@
+// Owned by the clinic-config module (domain-model.md §2.1).
+//
+// Hand-written in migrations (Prisma can't express these):
+//   - clinic_settings: CHECK (id = 1) — exactly one settings row per deployment
+//   - clinic_settings: colour format and positive-duration CHECKs
+//   - consultation_type: fee >= 0 and duration range CHECKs
+
+/// The clinic's own settings. One row (id = 1). Secrets never live here; they come from env.
+model ClinicSettings {
+  id                            Int      @id @default(1)
+  clinicName                    String   @map("clinic_name")
+  legalName                     String   @map("legal_name")
+  logoUrl                       String?  @map("logo_url")
+  primaryColor                  String   @map("primary_color")
+  accentColor                   String   @map("accent_color")
+  contactPhone                  String   @map("contact_phone")
+  contactEmail                  String   @map("contact_email")
+  address                       String
+  termsVersion                  String   @map("terms_version")
+  privacyVersion                String   @map("privacy_version")
+  refundPolicyVersion           String   @map("refund_policy_version")
+  bookingHoldMinutes            Int      @default(10) @map("booking_hold_minutes")
+  orderPaymentHoldMinutes       Int      @default(30) @map("order_payment_hold_minutes")
+  noShowGraceMinutes            Int      @default(15) @map("no_show_grace_minutes")
+  rescheduleCutoffHours         Int      @default(24) @map("reschedule_cutoff_hours")
+  maxPatientReschedules         Int      @default(1) @map("max_patient_reschedules")
+  earlyStartMinutes             Int      @default(10) @map("early_start_minutes")
+  maxRescheduleOptions          Int      @default(3) @map("max_reschedule_options")
+  rescheduleOptionCutoffMinutes Int      @default(60) @map("reschedule_option_cutoff_minutes")
+  noShowDisputeWindowHours      Int      @default(48) @map("no_show_dispute_window_hours")
+  prescriptionValidityDays      Int      @default(30) @map("prescription_validity_days")
+  releaseCodeTtlMinutes         Int      @default(30) @map("release_code_ttl_minutes")
+  releaseCodeMaxAttempts        Int      @default(5) @map("release_code_max_attempts")
+  createdAt                     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("clinic_settings")
+}
+
+model ConsultationType {
+  id              String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name            String   @unique
+  description     String?
+  durationMinutes Int      @map("duration_minutes")
+  feePesewas      Int      @map("fee_pesewas")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("consultation_type")
+}

@@ -20,13 +20,17 @@
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "test": "prisma generate && vitest run",
     "test:watch": "vitest",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm boundaries && pnpm db:ownership && pnpm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm boundaries && pnpm db:ownership && pnpm openapi:check && pnpm test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:new": "prisma migrate dev --create-only",
-    "db:ownership": "tsx scripts/check-model-ownership.ts"
+    "db:ownership": "tsx scripts/check-model-ownership.ts",
+    "seed": "tsx src/cli/seed.ts",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "openapi:check": "tsx scripts/generate-openapi.ts --check"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "express": "^5.3.0",

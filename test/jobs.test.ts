@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
-import { withTransaction } from '../src/platform/db.js';
+import { withTransaction } from '../src/platform/transaction.js';
 import {
   defineJob,
   enqueue,
