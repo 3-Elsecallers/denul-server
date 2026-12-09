@@ -68,7 +68,7 @@ describe('POST /api/staff', () => {
     [{ ...doctor, registrationBody: 'NONE', registrationNumber: null }, 'registrationBody'],
     [{ ...doctor, registrationNumber: null }, 'registrationNumber'],
     [{ ...doctor, roles: ['PHARMACIST'], registrationBody: 'MDC' }, 'registrationBody'],
-    [{ ...doctor, phone: '0244000222' }, 'phone'],
+    [{ ...doctor, phone: '024400022' }, 'phone'],
     [{ ...doctor, roles: [] }, 'roles'],
     [{ ...doctor, roles: ['PATIENT'] }, 'roles.0'],
   ])('rejects invalid input (%#)', async (body, path) => {
@@ -80,6 +80,12 @@ describe('POST /api/staff', () => {
     ).toContain(path);
   });
 
+  it('accepts a local Ghana phone number and stores it in E.164', async () => {
+    const admin = await signedInAs(app, ['ADMIN']);
+    const res = await post(admin.cookie, { ...doctor, phone: '024 400 0222' });
+    expect((res.body as { phone: string }).phone).toBe('+233244000222');
+  });
+
   it('rejects a duplicate email or phone with 409, and leaves nothing half-created', async () => {
     const admin = await signedInAs(app, ['ADMIN']);
     expect((await post(admin.cookie, doctor)).status).toBe(201);
@@ -87,7 +93,11 @@ describe('POST /api/staff', () => {
     const sameEmail = await post(admin.cookie, { ...doctor, phone: '+233244000999' });
     expect(sameEmail.status).toBe(409);
     expect((sameEmail.body as { error: { code: string } }).error.code).toBe('email_taken');
-    const samePhone = await post(admin.cookie, { ...doctor, email: 'other@clinic.test' });
+    const samePhone = await post(admin.cookie, {
+      ...doctor,
+      email: 'other@clinic.test',
+      phone: '0244000222',
+    });
     expect((samePhone.body as { error: { code: string } }).error.code).toBe('phone_taken');
 
     const { rows } = await (

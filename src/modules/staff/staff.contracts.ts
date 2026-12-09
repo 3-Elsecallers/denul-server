@@ -1,3 +1,4 @@
+import { PhoneSchema } from '../../platform/phone.js';
 import { z } from '../../platform/zod.js';
 
 const StaffRoleSchema = z.enum(['ADMIN', 'DOCTOR', 'PHARMACIST', 'RIDER']);
@@ -6,10 +7,7 @@ const RegistrationBodySchema = z.enum(['MDC', 'PHARMACY_COUNCIL', 'NONE']);
 export const CreateStaffMemberSchema = z
   .object({
     email: z.string().trim().toLowerCase().pipe(z.email()),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+[1-9]\d{7,14}$/, 'must be in international format, e.g. +233201234567'),
+    phone: PhoneSchema,
     fullName: z.string().trim().min(1).max(120),
     title: z.string().trim().max(20).nullable().default(null).openapi({ example: 'Dr.' }),
     specialty: z.string().trim().max(120).nullable().default(null),
