@@ -1,6 +1,8 @@
 import { createApp } from './app.js';
+import { jobDefinitions } from './job-registry.js';
 import { loadConfig, loadLocalEnvFile } from './platform/config.js';
 import { disconnectDb, initDb } from './platform/db.js';
+import { startJobs, stopJobs } from './platform/jobs.js';
 import { createLogger } from './platform/logger.js';
 import { handleProcessLifecycle } from './platform/process.js';
 
@@ -8,6 +10,13 @@ loadLocalEnvFile();
 const config = loadConfig();
 const logger = createLogger(config);
 initDb(config.DATABASE_URL);
+// Producer only: the API enqueues jobs; the worker process runs them.
+await startJobs({
+  connectionString: config.DATABASE_URL,
+  logger,
+  mode: 'producer',
+  definitions: jobDefinitions,
+});
 const app = createApp({ logger });
 
 const server = app.listen(config.PORT, (error) => {
@@ -25,5 +34,6 @@ handleProcessLifecycle(logger, async () => {
       else resolve();
     });
   });
+  await stopJobs();
   await disconnectDb();
 });

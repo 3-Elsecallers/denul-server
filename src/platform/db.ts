@@ -40,6 +40,14 @@ export function inTransaction(): boolean {
   return ambient.getStore() !== undefined;
 }
 
+/**
+ * The ambient transaction client, if any. For platform code that must join the caller's
+ * transaction (e.g. platform/jobs enqueueing). Repos use `db()` instead.
+ */
+export function currentTransaction(): DbClient | undefined {
+  return ambient.getStore();
+}
+
 export interface TransactionOptions {
   /** Max time (ms) the whole transaction may run before it is rolled back. */
   timeoutMs?: number;
