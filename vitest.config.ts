@@ -10,6 +10,9 @@ export default defineConfig({
       APP_ORIGIN: 'http://clinic.test',
       EMAIL_TRANSPORT: 'memory',
       SMS_TRANSPORT: 'memory',
+      PAYMENT_GATEWAY: 'fake',
+      // Test-only: webhook signatures in tests are made with this key.
+      PAYSTACK_SECRET_KEY: 'sk_test_0000000000000000000000000000000000000000',
       // Fixed, test-only keys (32 bytes each).
       OTP_HMAC_KEY: 'dGVzdC1vdHAta2V5LS0tLS0tLS0tLS0tLS0tLS0tLS0=',
       GHANA_CARD_ENC_KEY: 'dGVzdC1nYy1lbmMta2V5LS0tLS0tLS0tLS0tLS0tLS0=',

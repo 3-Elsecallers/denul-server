@@ -1,4 +1,6 @@
 import { z } from '../../platform/zod.js';
+import { IntakeInputSchema } from '../consultations/consultations.service.js';
+import { APPOINTMENT_STATUSES } from './appointment.machine.js';
 
 const TimeOfDay = z
   .string()
@@ -84,3 +86,49 @@ export type WeeklyHoursEntry = z.infer<typeof WeeklyHoursEntrySchema>;
 export type AddTimeOffInput = z.input<typeof AddTimeOffSchema>;
 export type TimeOff = z.infer<typeof TimeOffSchema>;
 export type Slots = z.infer<typeof SlotsSchema>;
+
+// --- Appointments ------------------------------------------------------------------------------
+
+export const BookAppointmentSchema = z
+  .object({
+    doctorId: z.uuid(),
+    consultationTypeId: z.uuid(),
+    /** One of the slots from GET /doctors/{doctorId}/slots. */
+    startsAt: z.iso.datetime({ offset: true }),
+    intake: IntakeInputSchema,
+  })
+  .openapi('BookAppointment');
+
+export type BookAppointmentInput = z.input<typeof BookAppointmentSchema>;
+
+export const AppointmentSchema = z
+  .object({
+    appointmentId: z.uuid(),
+    status: z.enum(APPOINTMENT_STATUSES),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    doctor: z.object({ userId: z.uuid(), displayName: z.string() }),
+    consultationType: z.object({ id: z.uuid(), name: z.string(), durationMinutes: z.int() }),
+    /** Integer pesewas, as charged. */
+    feePesewas: z.int(),
+    /** While pending_payment: pay before this time or the slot is released. */
+    holdExpiresAt: z.iso.datetime().nullable(),
+    payment: z
+      .object({
+        status: z.enum(['INITIALIZED', 'SUCCEEDED', 'FAILED', 'ABANDONED']),
+        /** Paystack checkout, while unpaid. */
+        authorizationUrl: z.string().nullable(),
+      })
+      .nullable(),
+    /** The video link, once created (after confirmation). */
+    meetUrl: z.string().nullable(),
+  })
+  .openapi('Appointment');
+
+export type AppointmentView = z.infer<typeof AppointmentSchema>;
+
+export const AppointmentListSchema = z
+  .object({ items: z.array(AppointmentSchema) })
+  .openapi('AppointmentList');
+
+export const AppointmentIdParamsSchema = z.object({ id: z.uuid() });

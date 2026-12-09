@@ -3,14 +3,13 @@ import { AppError } from '../../platform/errors.js';
 import {
   addDays,
   clinicInstant,
-  dateColumnToLocal,
   localDateOf,
   localToDateColumn,
   type LocalDate,
 } from '../../platform/time.js';
 import { withTransaction } from '../../platform/transaction.js';
 import { record } from '../audit/audit.service.js';
-import { getConsultationType, getSettings } from '../clinic-config/clinic-config.service.js';
+import { getConsultationType } from '../clinic-config/clinic-config.service.js';
 import { findBookableDoctor, listBookableDoctors, type Doctor } from '../staff/staff.service.js';
 import {
   AddTimeOffSchema,
@@ -21,11 +20,14 @@ import {
   type WeeklyHoursEntry,
 } from './scheduling.contracts.js';
 import * as repo from './scheduling.repo.js';
-import { computeSlots, findOverlap } from './slots.js';
+import { onPaymentSucceeded } from '../payments/payments.service.js';
+import { handleAppointmentPaid } from './booking.js';
+import { freeSlots } from './free-slots.js';
+import { findOverlap } from './slots.js';
 
 /**
  * Scheduling module: public interface. Doctors' weekly hours and time off, and the bookable
- * slots computed from them (domain-model.md §2.5). Appointments arrive in M9.
+ * slots computed from them (domain-model.md §2.5), and appointments (booking.ts).
  */
 
 export type { Doctor } from '../staff/staff.service.js';
@@ -191,35 +193,11 @@ export async function getSlots(input: {
     throw new AppError('not_found', 'Doctor not found', 404);
   }
 
-  const settings = await getSettings();
-  const now = new Date();
-  const earliest = new Date(now.getTime() + settings.minBookingNoticeMinutes * 60_000);
-  const latest = new Date(now.getTime() + settings.bookingHorizonDays * 86_400_000);
-
-  const rangeStart = clinicInstant(input.from, '00:00');
-  const rangeEnd = clinicInstant(addDays(input.to, 1), '00:00');
-  const rules = await repo.findRules(
-    input.doctorId,
-    localToDateColumn(input.from),
-    localToDateColumn(input.to),
-  );
-  // M9 adds the doctor's active appointments to `blocked`.
-  const timeOff = await repo.findExceptions(input.doctorId, rangeStart, rangeEnd);
-
-  const slots = computeSlots({
-    rules: rules.map((r) => ({
-      weekday: r.weekday,
-      startTimeLocal: r.startTimeLocal,
-      endTimeLocal: r.endTimeLocal,
-      effectiveFrom: dateColumnToLocal(r.effectiveFrom),
-      effectiveTo: r.effectiveTo ? dateColumnToLocal(r.effectiveTo) : null,
-    })),
-    blocked: timeOff,
+  const slots = await freeSlots({
+    doctorId: input.doctorId,
+    durationMinutes: type.durationMinutes,
     from: input.from,
     to: input.to,
-    durationMinutes: type.durationMinutes,
-    earliest,
-    latest,
   });
   return {
     doctorId: input.doctorId,
@@ -230,4 +208,18 @@ export async function getSlots(input: {
       endsAt: s.endsAt.toISOString(),
     })),
   };
+}
+
+// Appointments (booking.ts): A1 book, A2 confirm on payment, A3 expire.
+export {
+  abandonBooking,
+  bookAppointment,
+  checkBookingPayment,
+  getOwnAppointment,
+  listOwnAppointments,
+} from './booking.js';
+
+/** Startup wiring (src/wiring.ts): payments calls this when an appointment's payment succeeds. */
+export function registerPaymentHandlers(): void {
+  onPaymentSucceeded('APPOINTMENT', handleAppointmentPaid);
 }

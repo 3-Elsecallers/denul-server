@@ -7,6 +7,7 @@ const required = {
   OTP_HMAC_KEY: Buffer.alloc(32, 1).toString('base64'),
   GHANA_CARD_ENC_KEY: Buffer.alloc(32, 2).toString('base64'),
   GHANA_CARD_HMAC_KEY: Buffer.alloc(32, 3).toString('base64'),
+  PAYSTACK_SECRET_KEY: 'sk_test_abc123',
 };
 
 describe('loadConfig', () => {
@@ -31,6 +32,10 @@ describe('loadConfig', () => {
       SMTP_PORT: 1025,
       SMTP_SECURE: false,
       MAIL_FROM: 'Clinic <no-reply@localhost>',
+      PAYMENT_GATEWAY: 'paystack',
+      PAYSTACK_SECRET_KEY: 'sk_test_abc123',
+      PAYSTACK_BASE_URL: 'https://api.paystack.co',
+      MEETING_PROVIDER: 'fake',
     });
   });
 
@@ -40,6 +45,29 @@ describe('loadConfig', () => {
       /OTP_HMAC_KEY: must be 32/,
     );
     expect(() => loadConfig({ ...required, OTP_HMAC_KEY: short })).not.toThrow(short);
+  });
+
+  it('requires a Paystack secret key for the Paystack gateway, and never echoes it', () => {
+    expect(() => loadConfig({ ...required, PAYSTACK_SECRET_KEY: '' })).toThrow(/required when/);
+    expect(() => loadConfig({ ...required, PAYSTACK_SECRET_KEY: undefined })).toThrow(
+      /PAYSTACK_SECRET_KEY: required when PAYMENT_GATEWAY=paystack/,
+    );
+    expect(() => loadConfig({ ...required, PAYSTACK_SECRET_KEY: 'pk_test_public' })).toThrow(
+      /PAYSTACK_SECRET_KEY/,
+    );
+    expect(() => loadConfig({ ...required, PAYSTACK_SECRET_KEY: 'pk_test_public' })).not.toThrow(
+      'pk_test_public',
+    );
+    expect(
+      loadConfig({ ...required, PAYMENT_GATEWAY: 'fake', PAYSTACK_SECRET_KEY: undefined })
+        .PAYMENT_GATEWAY,
+    ).toBe('fake');
+  });
+
+  it('refuses the fake payment gateway in production', () => {
+    expect(() =>
+      loadConfig({ ...required, NODE_ENV: 'production', PAYMENT_GATEWAY: 'fake' }),
+    ).toThrow(/PAYMENT_GATEWAY: the fake gateway is not allowed in production/);
   });
 
   it('requires APP_ORIGIN', () => {

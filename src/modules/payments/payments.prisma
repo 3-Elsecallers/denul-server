@@ -1,0 +1,57 @@
+// Owned by the payments module (domain-model.md §2.12, ADR-0008). Refunds arrive after the
+// skeleton. `subjectId` is the paid-for entity's ID (appointment or order): no relation.
+//
+// Hand-written in migrations:
+//   - payment: amount > 0; currency 'GHS'; paid_at set exactly when SUCCEEDED
+//   - webhook_event: unique (provider, event_key) among signature-valid events only, so a
+//     forged event can't block the genuine one; append-only except processed_at
+
+enum PaymentPurpose {
+  APPOINTMENT
+  ORDER
+}
+
+enum PaymentStatus {
+  INITIALIZED
+  SUCCEEDED
+  FAILED
+  ABANDONED
+}
+
+model Payment {
+  id                String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  purpose           PaymentPurpose
+  subjectId         String         @map("subject_id") @db.Uuid
+  /// Integer pesewas (ADR-0003). Set by the server, never the client.
+  amountPesewas     Int            @map("amount_pesewas")
+  currency          String         @default("GHS")
+  paystackReference String         @unique @map("paystack_reference")
+  /// Paystack checkout page for this payment (null until initialized with Paystack).
+  authorizationUrl  String?        @map("authorization_url")
+  status            PaymentStatus  @default(INITIALIZED)
+  /// "mobile_money" | "card", as reported by Paystack.
+  channel           String?
+  paidAt            DateTime?      @map("paid_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([purpose, subjectId])
+  @@map("payment")
+}
+
+/// Every webhook received, stored before processing (ADR-0008).
+model WebhookEvent {
+  id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  provider       String
+  eventType      String    @map("event_type")
+  /// Identifies the event for idempotency: "<event>:<Paystack data.id>".
+  eventKey       String    @map("event_key")
+  reference      String?
+  payload        Json
+  signatureValid Boolean   @map("signature_valid")
+  receivedAt     DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt    DateTime? @map("processed_at") @db.Timestamptz(6)
+
+  @@index([reference])
+  @@map("webhook_event")
+}

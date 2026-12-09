@@ -121,3 +121,8 @@ export async function listBookableDoctors(): Promise<Doctor[]> {
 export async function findBookableDoctor(userId: string): Promise<Doctor | null> {
   return (await listBookableDoctors()).find((d) => d.userId === userId) ?? null;
 }
+
+/** "Dr. Kofi Mensah", for messages; null if not a bookable doctor. */
+export async function findBookableDoctorName(userId: string): Promise<string | null> {
+  return (await findBookableDoctor(userId))?.displayName ?? null;
+}

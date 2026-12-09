@@ -13,6 +13,10 @@ export async function findByUserId(userId: string): Promise<Patient | null> {
   return db().patient.findUnique({ where: { userId } });
 }
 
+export async function findById(id: string): Promise<Patient | null> {
+  return db().patient.findUnique({ where: { id } });
+}
+
 export async function existsWithGhanaCardHash(hash: string): Promise<boolean> {
   return (await db().patient.count({ where: { ghanaCardHash: hash } })) > 0;
 }

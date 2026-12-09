@@ -631,6 +631,42 @@ export async function verifyEmailCode(
 
 /** For other modules' checks (e.g. booking requires a verified email, ADR-0011). */
 export async function hasVerifiedEmail(userId: string): Promise<boolean> {
+  return (await getVerifiedEmail(userId)) !== null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Contacts, for other modules' notifications
+// ---------------------------------------------------------------------------------------------
+
+export interface Contact {
+  phone: string;
+  /** Verified email only; null otherwise. */
+  email: string | null;
+}
+
+export async function getContact(userId: string): Promise<Contact | null> {
   const user = await repo.findUserById(userId);
-  return Boolean(user?.email && user.emailVerifiedAt);
+  if (!user) return null;
+  return { phone: user.phone, email: user.emailVerifiedAt ? user.email : null };
+}
+
+/** The user's verified email, or null (ADR-0011: booking requires one). */
+export async function getVerifiedEmail(userId: string): Promise<string | null> {
+  return (await getContact(userId))?.email ?? null;
+}
+
+/**
+ * Emails every active admin. `summary` must contain IDs and codes only, never PHI. Throws if
+ * any send fails, so a job that calls this is retried.
+ */
+export async function alertAdmins(summary: string): Promise<void> {
+  const admins = (await repo.findActiveUsersWithRole('ADMIN')).filter((u) => u.email);
+  for (const admin of admins) {
+    await deliver({
+      template: 'admin_alert',
+      params: { summary },
+      to: staffEmail(admin),
+      userId: admin.id,
+    });
+  }
 }

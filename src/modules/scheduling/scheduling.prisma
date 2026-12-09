@@ -1,9 +1,14 @@
-// Owned by the scheduling module (domain-model.md §2.5). Appointments arrive in M9.
-// `doctorId` is identity's user ID: a plain column, no cross-module relation (ADR-0006).
+// Owned by the scheduling module (domain-model.md §2.5, §4.1).
+// `doctorId` is identity's user ID, `patientId` the patients module's patient ID,
+// `consultationTypeId` clinic-config's: plain columns, no cross-module relations (ADR-0006).
 //
 // Hand-written in migrations:
 //   - availability_rule: weekday 0–6; times "HH:MM"; start < end; effective_to >= effective_from
 //   - availability_exception: ends_at > starts_at
+//   - appointment: no overlapping active appointments per doctor (EXCLUDE USING gist);
+//     at most one pending_payment per patient (partial unique index); ends_at > starts_at;
+//     fee >= 0; hold_expires_at set exactly while pending_payment
+//   - appointment_event: append-only for the application role
 
 /// Weekly working hours in clinic time (Africa/Accra), e.g. Monday 09:00–13:00.
 /// Changing hours ends the current rules (effectiveTo) and starts new ones: history is kept.
@@ -34,4 +39,63 @@ model AvailabilityException {
 
   @@index([doctorId, startsAt])
   @@map("availability_exception")
+}
+
+/// Values match domain-model.md §4.1 (and the exclusion constraint's WHERE clause).
+/// Only the M9 transitions (A1–A3) are implemented; the rest arrive with their features.
+enum AppointmentStatus {
+  pending_payment
+  confirmed
+  in_progress
+  completed
+  expired
+  cancelled_by_patient
+  cancelled_by_clinic
+  patient_no_show
+  no_show_disputed
+  doctor_no_show_reported
+  doctor_no_show
+  reschedule_proposed
+}
+
+model Appointment {
+  id                 String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  patientId          String            @map("patient_id") @db.Uuid
+  doctorId           String            @map("doctor_id") @db.Uuid
+  consultationTypeId String            @map("consultation_type_id") @db.Uuid
+  startsAt           DateTime          @map("starts_at") @db.Timestamptz(6)
+  endsAt             DateTime          @map("ends_at") @db.Timestamptz(6)
+  /// Changed only through the state machine (appointment.machine.ts).
+  status             AppointmentStatus
+  /// Snapshot of the consultation type's fee at booking.
+  feePesewas         Int               @map("fee_pesewas")
+  /// Set while pending_payment: the slot is held until then.
+  holdExpiresAt      DateTime?         @map("hold_expires_at") @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  events AppointmentEvent[]
+
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+  @@map("appointment")
+}
+
+/// Status history: one row per transition. Append-only.
+model AppointmentEvent {
+  id            String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  appointmentId String             @map("appointment_id") @db.Uuid
+  /// e.g. "A2_confirm" (domain-model.md §4.1).
+  transition    String
+  fromStatus    AppointmentStatus? @map("from_status")
+  toStatus      AppointmentStatus  @map("to_status")
+  actorType     String             @map("actor_type")
+  actorId       String?            @map("actor_id") @db.Uuid
+  reason        String?
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId, createdAt])
+  @@map("appointment_event")
 }

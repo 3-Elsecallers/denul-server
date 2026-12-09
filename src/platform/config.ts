@@ -56,9 +56,43 @@ const EnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().min(3).default('Clinic <no-reply@localhost>'),
+
+  /** "paystack" (test or live key); "fake" settles in-process (tests and offline development). */
+  PAYMENT_GATEWAY: z.enum(['paystack', 'fake']).default('paystack'),
+  /** Also verifies webhook signatures (HMAC-SHA512). Required with PAYMENT_GATEWAY=paystack. */
+  PAYSTACK_SECRET_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value), // Compose passes unset variables as ''
+    z
+      .string()
+      .regex(
+        /^sk_(test|live)_[A-Za-z0-9]+$/,
+        'must be a Paystack secret key (sk_test_… or sk_live_…)',
+      )
+      .optional(),
+  ),
+  PAYSTACK_BASE_URL: z.url().default('https://api.paystack.co'),
+  /** Only "fake" for now (spec Q3); Google Meet follows once Workspace credentials exist. */
+  MEETING_PROVIDER: z.enum(['fake']).default('fake'),
 });
 
-export type Config = z.infer<typeof EnvSchema>;
+const ConfigSchema = EnvSchema.superRefine((env, ctx) => {
+  if (env.PAYMENT_GATEWAY === 'paystack' && !env.PAYSTACK_SECRET_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PAYSTACK_SECRET_KEY'],
+      message: 'required when PAYMENT_GATEWAY=paystack',
+    });
+  }
+  if (env.NODE_ENV === 'production' && env.PAYMENT_GATEWAY === 'fake') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PAYMENT_GATEWAY'],
+      message: 'the fake gateway is not allowed in production',
+    });
+  }
+});
+
+export type Config = z.infer<typeof ConfigSchema>;
 
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
@@ -77,7 +111,7 @@ export function getConfig(): Config {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const result = EnvSchema.safeParse(env);
+  const result = ConfigSchema.safeParse(env);
   if (!result.success) {
     const problems = result.error.issues
       .map((issue) => `${issue.path.join('.')}: ${issue.message}`)

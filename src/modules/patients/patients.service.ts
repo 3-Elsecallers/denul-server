@@ -188,8 +188,19 @@ export async function acceptCurrentPolicies(
   await repo.insertConsents(patient.id, currentConsents(settings), context.ip ?? null);
 }
 
-/** For booking (domain-model.md A1): registered, with the current policies accepted. */
-export async function isReadyToBook(userId: string): Promise<boolean> {
+/** For booking (A1): the patient's ID and whether the current policies are accepted. */
+export async function getBookingProfile(
+  userId: string,
+): Promise<{ patientId: string; policiesCurrent: boolean } | null> {
   const patient = await repo.findByUserId(userId);
-  return patient !== null && (await policiesCurrent(patient.id, await getSettings()));
+  if (!patient) return null;
+  return {
+    patientId: patient.id,
+    policiesCurrent: await policiesCurrent(patient.id, await getSettings()),
+  };
+}
+
+/** The account (identity user ID) behind a patient, for notifications. */
+export async function getPatientUserId(patientId: string): Promise<string | null> {
+  return (await repo.findById(patientId))?.userId ?? null;
 }

@@ -1,0 +1,19 @@
+// Owned by the consultations module (domain-model.md §2.7). 🩺 = PHI.
+// In the skeleton: the intake only. `appointmentId` is scheduling's ID (no relation, ADR-0006).
+
+/// 🩺 What the patient tells the clinic when booking.
+model Intake {
+  id                  String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  appointmentId       String   @unique @map("appointment_id") @db.Uuid
+  /// 🩺
+  reasonForVisit      String   @map("reason_for_visit")
+  /// 🩺
+  symptoms            String
+  /// 🩺 e.g. "3 days"
+  symptomDurationText String?  @map("symptom_duration_text")
+  /// 🩺
+  additionalNotes     String?  @map("additional_notes")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("intake")
+}

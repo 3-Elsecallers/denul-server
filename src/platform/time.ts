@@ -80,3 +80,19 @@ export function ageOn(birthDate: LocalDate, on: LocalDate): number {
   const hadBirthday = (m ?? 0) > (bm ?? 0) || ((m ?? 0) === (bm ?? 0) && (d ?? 0) >= (bd ?? 0));
   return hadBirthday ? years : years - 1;
 }
+
+const displayDateTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CLINIC_TIME_ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "Mon, 14 Dec 2026, 09:00 GMT": for messages to people, in clinic time. */
+export function formatClinicDateTime(instant: Date): string {
+  return `${displayDateTime.format(instant)} GMT`;
+}

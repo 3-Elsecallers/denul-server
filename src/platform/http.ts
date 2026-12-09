@@ -191,3 +191,13 @@ function checkAccess(access: RouteAccess, actor: Actor | undefined): void {
   if (access === 'signed-in') return;
   if (!access.roles.some((role) => hasRole(actor, role))) throw forbidden();
 }
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      /** The JSON body's exact bytes (set by express.json in app.ts), for webhook signatures. */
+      rawBody?: Buffer;
+    }
+  }
+}

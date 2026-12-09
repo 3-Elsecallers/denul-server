@@ -1,0 +1,35 @@
+// Owned by the video module (domain-model.md §2.6, ADR-0007). `appointmentId` is scheduling's
+// ID; doctor and patient are identity user IDs. Times and attendees are copied in when the
+// meeting is requested, so the video module never needs to call scheduling.
+
+enum MeetingProvider {
+  GOOGLE_MEET
+  FAKE
+}
+
+enum VideoMeetingStatus {
+  PENDING
+  CREATED
+  FAILED
+  CANCELLED
+}
+
+model VideoMeeting {
+  id              String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  appointmentId   String             @unique @map("appointment_id") @db.Uuid
+  provider        MeetingProvider
+  doctorUserId    String             @map("doctor_user_id") @db.Uuid
+  patientUserId   String             @map("patient_user_id") @db.Uuid
+  startsAt        DateTime           @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime           @map("ends_at") @db.Timestamptz(6)
+  calendarEventId String?            @map("calendar_event_id")
+  meetUrl         String?            @map("meet_url")
+  status          VideoMeetingStatus @default(PENDING)
+  attempts        Int                @default(0)
+  /// Short, non-PHI error text from the provider.
+  lastError       String?            @map("last_error")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("video_meeting")
+}

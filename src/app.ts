@@ -5,6 +5,7 @@ import { clinicConfigRouter } from './modules/clinic-config/clinic-config.routes
 import { identityRouter } from './modules/identity/identity.routes.js';
 import { resolveSession } from './modules/identity/identity.service.js';
 import { patientsRouter } from './modules/patients/patients.routes.js';
+import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { schedulingRouter } from './modules/scheduling/scheduling.routes.js';
 import { staffRouter } from './modules/staff/staff.routes.js';
 import { sessionMiddleware } from './platform/auth.js';
@@ -14,6 +15,7 @@ import { errorHandler, notFoundHandler } from './platform/errors.js';
 import type { Logger } from './platform/logger.js';
 import { generateOpenApiDocument } from './platform/openapi.js';
 import { isDatabaseReady } from './platform/readiness.js';
+import { wireModules } from './wiring.js';
 
 export interface AppDeps {
   logger: Logger;
@@ -28,6 +30,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * All API routes live under /api (Nginx forwards /api/* here; everything else goes to web).
  */
 export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
+  wireModules();
   const app = express();
 
   app.disable('x-powered-by');
@@ -61,7 +64,15 @@ export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
 
   // Order matters: reject cross-site and non-JSON writes before parsing or touching sessions.
   api.use(csrfGuard(() => getConfig().APP_ORIGIN));
-  api.use(express.json({ limit: '100kb' }));
+  api.use(
+    express.json({
+      limit: '100kb',
+      // Kept for webhook signature checks, which must use the exact bytes received.
+      verify: (req, _res, buf) => {
+        (req as express.Request).rawBody = buf;
+      },
+    }),
+  );
   api.use(sessionMiddleware(resolveSession));
 
   // Liveness: the process is up. Used by the container healthcheck; never touches dependencies.
@@ -81,6 +92,7 @@ export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
   api.use(staffRouter());
   api.use(patientsRouter());
   api.use(schedulingRouter());
+  api.use(paymentsRouter());
 
   if (exposeApiDocs) {
     api.get('/openapi.json', (_req, res) => {

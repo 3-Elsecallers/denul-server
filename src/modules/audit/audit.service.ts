@@ -35,10 +35,17 @@ export const AUDIT_ACTIONS = [
   'availability.exception_added',
   'availability.exception_removed',
   'appointment.booked',
+  'intake.created',
   'appointment.confirmed',
   'appointment.expired',
+  'payment.initialized',
+  'payment.succeeded',
+  'payment.amount_mismatch',
+  'payment.late_payment_unresolved',
   'payment.webhook_received',
+  'payment.webhook_rejected',
   'video_meeting.created',
+  'video_meeting.failed',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

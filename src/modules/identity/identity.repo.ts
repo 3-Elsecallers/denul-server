@@ -275,3 +275,10 @@ export async function consumeOtpChallenge(id: string, at: Date): Promise<boolean
   });
   return result.count === 1;
 }
+
+export async function findActiveUsersWithRole(role: RoleName): Promise<UserWithRoles[]> {
+  return db().user.findMany({
+    where: { status: 'ACTIVE', roles: { some: { role } } },
+    include: withRoles,
+  });
+}

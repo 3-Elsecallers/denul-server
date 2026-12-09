@@ -4,6 +4,7 @@ import { disconnectDb, initDb } from './platform/db.js';
 import { registerHandler, startJobs, stopJobs } from './platform/jobs.js';
 import { createLogger } from './platform/logger.js';
 import { handleProcessLifecycle } from './platform/process.js';
+import { wireModules } from './wiring.js';
 
 /**
  * Background-job entrypoint: same image as the API, different command.
@@ -13,6 +14,7 @@ loadLocalEnvFile();
 const config = loadConfig();
 const logger = createLogger(config);
 initDb(config.DATABASE_URL);
+wireModules();
 
 await startJobs({
   connectionString: config.DATABASE_URL,

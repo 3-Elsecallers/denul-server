@@ -71,6 +71,83 @@ export const templates = {
       ].join('\n'),
     }),
   }),
+  // Appointments. Never PHI (no reason for visit or symptoms); the patient's name isn't needed.
+  appointment_confirmed_sms: define<{ doctor: string; when: string }>({
+    channel: 'SMS',
+    secretParams: [],
+    render: ({ doctor, when }, { clinicName }) => ({
+      subject: '',
+      text: `${clinicName}: your video consultation with ${doctor} on ${when} is confirmed and paid. We'll text your video link shortly.`,
+    }),
+  }),
+  appointment_confirmed_email: define<{ doctor: string; when: string; fee: string }>({
+    channel: 'EMAIL',
+    secretParams: [],
+    render: ({ doctor, when, fee }, { clinicName }) => ({
+      subject: `Your consultation on ${when} is confirmed`,
+      text: [
+        `Your video consultation with ${doctor} at ${clinicName} is confirmed.`,
+        '',
+        `When: ${when}`,
+        `Paid: ${fee}`,
+        '',
+        "We'll email and text you the video link shortly.",
+      ].join('\n'),
+    }),
+  }),
+  doctor_new_booking_email: define<{ when: string; consultation: string }>({
+    channel: 'EMAIL',
+    secretParams: [],
+    render: ({ when, consultation }, { clinicName }) => ({
+      subject: `New consultation booked: ${when}`,
+      text: [
+        `A patient has booked and paid for a ${consultation} with you at ${clinicName}.`,
+        '',
+        `When: ${when}`,
+        '',
+        'Sign in to the staff workspace for details.',
+      ].join('\n'),
+    }),
+  }),
+  meeting_link_sms: define<{ when: string; link: string }>({
+    channel: 'SMS',
+    secretParams: ['link'],
+    render: ({ when, link }, { clinicName }) => ({
+      subject: '',
+      text: `${clinicName}: join your consultation on ${when} here: ${link}`,
+    }),
+  }),
+  meeting_link_email: define<{ when: string; link: string }>({
+    channel: 'EMAIL',
+    secretParams: ['link'],
+    render: ({ when, link }, { clinicName }) => ({
+      subject: `Video link for your consultation on ${when}`,
+      text: [
+        `Here is the video link for your ${clinicName} consultation on ${when}:`,
+        '',
+        link,
+        '',
+        'Join a few minutes early from a quiet place with a good connection.',
+      ].join('\n'),
+    }),
+  }),
+  appointment_reminder_sms: define<{ when: string; hours: number; link: string }>({
+    channel: 'SMS',
+    secretParams: ['link'],
+    render: ({ when, hours, link }, { clinicName }) => ({
+      subject: '',
+      text: `${clinicName} reminder: your consultation is in ${hours === 1 ? '1 hour' : `${String(hours)} hours`} (${when}). Join: ${link}`,
+    }),
+  }),
+  /** Operational alerts to admins. `summary` must be IDs and codes only, never PHI. */
+  admin_alert: define<{ summary: string }>({
+    channel: 'EMAIL',
+    secretParams: [],
+    render: ({ summary }, { clinicName }) => ({
+      subject: `[${clinicName}] Action needed`,
+      text: [summary, '', 'Sign in to the staff workspace to follow up.'].join('\n'),
+    }),
+  }),
 } as const;
 
 export type TemplateKey = keyof typeof templates;
