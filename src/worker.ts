@@ -1,4 +1,5 @@
 import { loadConfig, loadLocalEnvFile } from './platform/config.js';
+import { disconnectDb, initDb } from './platform/db.js';
 import { createLogger } from './platform/logger.js';
 import { handleProcessLifecycle } from './platform/process.js';
 
@@ -9,11 +10,12 @@ import { handleProcessLifecycle } from './platform/process.js';
 loadLocalEnvFile();
 const config = loadConfig();
 const logger = createLogger(config);
+initDb(config.DATABASE_URL);
 
 const keepAlive = setInterval(() => undefined, 60 * 60 * 1000);
 logger.info('worker started (no jobs registered yet)');
 
-handleProcessLifecycle(logger, () => {
+handleProcessLifecycle(logger, async () => {
   clearInterval(keepAlive);
-  return Promise.resolve();
+  await disconnectDb();
 });

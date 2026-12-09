@@ -1,2 +1,8 @@
+# Install scripts are blocked by default; each package that ships one is listed here explicitly.
 allowBuilds:
-  esbuild: true
+  esbuild: true # tsx's compiler binary
+  '@prisma/engines': true # downloads the Prisma schema (migration) engine
+  prisma: true # Prisma CLI setup
+  cpu-features: false # optional native speed-up for ssh2 (Testcontainers' Docker client); JS fallback works
+  ssh2: false # optional native crypto bindings; JS fallback works
+  protobufjs: false # postinstall only checks version compatibility

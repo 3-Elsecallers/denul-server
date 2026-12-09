@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import { pinoHttp } from 'pino-http';
 import { errorHandler, notFoundHandler } from './platform/errors.js';
 import type { Logger } from './platform/logger.js';
+import { isDatabaseReady } from './platform/readiness.js';
 
 export interface AppDeps {
   logger: Logger;
@@ -40,7 +41,7 @@ export function createApp({ logger }: AppDeps): Express {
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
-      autoLogging: { ignore: (req) => req.url === '/api/health' },
+      autoLogging: { ignore: (req) => req.url === '/api/health' || req.url === '/api/ready' },
     }),
   );
 
@@ -48,9 +49,15 @@ export function createApp({ logger }: AppDeps): Express {
 
   const api = express.Router();
 
-  // Liveness only. A readiness check that includes the database is added in M2.
+  // Liveness: the process is up. Used by the container healthcheck; never touches dependencies.
   api.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  // Readiness: the process can serve traffic (database reachable).
+  api.get('/ready', async (_req, res) => {
+    const database = await isDatabaseReady();
+    res.status(database ? 200 : 503).json({ status: database ? 'ready' : 'not_ready', database });
   });
 
   app.use('/api', api);

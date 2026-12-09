@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# One image, two commands: `node dist/main.js` (API, default) and `node dist/worker.js` (jobs).
+# Targets:
+#   (default)  runtime image, two commands: `node dist/main.js` (API) and `node dist/worker.js` (jobs)
+#   migrate    one-off: `prisma migrate deploy` as the schema OWNER role (needs MIGRATION_DATABASE_URL)
 
 FROM node:26-slim AS base
 # Corepack is no longer bundled with Node, so install the pinned pnpm directly.
@@ -12,9 +14,17 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
-COPY tsconfig.json tsconfig.build.json ./
+COPY tsconfig.json tsconfig.build.json prisma.config.ts ./
 COPY src ./src
+# `build` generates the Prisma client (src/generated, not in git) and then compiles.
 RUN pnpm build
+
+FROM deps AS migrate
+COPY prisma.config.ts ./
+COPY prisma ./prisma
+COPY src ./src
+USER node
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
 FROM base AS prod-deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

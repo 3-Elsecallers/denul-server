@@ -8,7 +8,7 @@ export type { Logger } from 'pino';
  * This is a safety net. The first line of defence is not logging these objects at all:
  * log IDs, not records.
  */
-const SENSITIVE_KEYS = [
+export const SENSITIVE_KEYS = [
   // secrets
   'password',
   'passwordHash',

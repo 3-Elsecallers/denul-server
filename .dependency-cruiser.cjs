@@ -24,17 +24,26 @@ module.exports = {
     },
     {
       name: 'only-repos-use-db',
-      comment: 'Only *.repo.ts files may import the database client (platform/db.ts).',
+      comment:
+        'Only *.repo.ts files may import the database client (platform/db.ts). ' +
+        'Exception: the entrypoints, which open and close the connection (initDb/disconnectDb).',
       severity: 'error',
-      from: { path: '^src/', pathNot: ['\\.repo\\.ts$', '^src/platform/'] },
+      from: {
+        path: '^src/',
+        pathNot: ['\\.repo\\.ts$', '^src/platform/', '^src/(main|worker)\\.ts$'],
+      },
       to: { path: '^src/platform/db\\.ts$' },
     },
     {
       name: 'only-repos-use-prisma',
-      comment: 'Prisma is accessed only through platform/db.ts (by repos).',
+      comment:
+        'Prisma (the library and the generated client) is used only by platform/db.ts and *.repo.ts.',
       severity: 'error',
-      from: { path: '^src/', pathNot: ['\\.repo\\.ts$', '^src/platform/db\\.ts$'] },
-      to: { path: '(^|/)node_modules/(@prisma/|\\.prisma/)' },
+      from: {
+        path: '^src/',
+        pathNot: ['\\.repo\\.ts$', '^src/platform/db\\.ts$', '^src/generated/'],
+      },
+      to: { path: ['(^|/)node_modules/(@prisma/|\\.prisma/)', '^src/generated/'] },
     },
     {
       name: 'no-circular',
@@ -58,6 +67,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
+    exclude: { path: '^src/generated/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {

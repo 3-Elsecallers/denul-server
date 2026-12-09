@@ -1,0 +1,13 @@
+// Base schema: generator and datasource only (ADR-0006).
+// Every model lives in its owning module: src/modules/<module>/<module>.prisma.
+// The connection URL comes from prisma.config.ts, not from this file.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -27,17 +27,35 @@ jobs:
       - run: pnpm check
 
   image:
-    name: Build image and smoke-test it
+    name: Build images, migrate a real database, smoke-test the server
     runs-on: ubuntu-latest
     needs: check
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -t denul-server:ci .
-      - name: Container serves /api/health
+      - name: Start Postgres with a restricted app login (as in production)
         run: |
-          docker run -d --name server -p 3000:3000 denul-server:ci
+          docker network create ci
+          docker run -d --name pg --network ci \
+            -e POSTGRES_DB=denul -e POSTGRES_USER=denul -e POSTGRES_PASSWORD=owner_pw \
+            postgres:19-alpine
+          for i in $(seq 1 30); do docker exec pg pg_isready -U denul -d denul && break; sleep 1; done
+          docker exec pg psql -U denul -d denul -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE denul_app NOLOGIN" \
+            -c "CREATE ROLE app_user LOGIN PASSWORD 'app_pw' IN ROLE denul_app"
+      - name: Run migrations from the migrate image
+        run: |
+          docker build --target migrate -t denul-server-migrate:ci .
+          docker run --rm --network ci \
+            -e MIGRATION_DATABASE_URL=postgresql://denul:owner_pw@pg:5432/denul \
+            denul-server-migrate:ci
+      - name: Server image serves /api/ready against the migrated database
+        run: |
+          docker build -t denul-server:ci .
+          docker run -d --name server --network ci -p 3000:3000 \
+            -e DATABASE_URL=postgresql://app_user:app_pw@pg:5432/denul \
+            denul-server:ci
           for i in $(seq 1 20); do
-            if curl -fsS http://localhost:3000/api/health; then exit 0; fi
+            if curl -fsS http://localhost:3000/api/ready; then exit 0; fi
             sleep 1
           done
           docker logs server

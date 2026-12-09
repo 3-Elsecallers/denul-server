@@ -20,6 +20,14 @@ describe('GET /api/health', () => {
   });
 });
 
+describe('GET /api/ready', () => {
+  it('is ready when the database answers', async () => {
+    const res = await request(app).get('/api/ready');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ready', database: true });
+  });
+});
+
 describe('request IDs', () => {
   it('generates a UUID request ID when none is sent', async () => {
     const res = await request(app).get('/api/health');

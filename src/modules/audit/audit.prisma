@@ -1,0 +1,31 @@
+// Owned by the audit module. Append-only: the application role has INSERT and SELECT only
+// (see migration "audit_log"). Never add update/delete code paths for this model.
+
+enum AuditActorType {
+  PATIENT
+  DOCTOR
+  PHARMACIST
+  RIDER
+  ADMIN
+  SYSTEM
+  PUBLIC
+}
+
+model AuditLog {
+  id           String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  at           DateTime       @default(now()) @db.Timestamptz(6)
+  actorType    AuditActorType @map("actor_type")
+  actorId      String?        @map("actor_id") @db.Uuid
+  action       String
+  resourceType String         @map("resource_type")
+  resourceId   String         @map("resource_id")
+  ip           String?
+  userAgent    String?        @map("user_agent")
+  /// Context for the action. Never PHI: IDs, counts, flags and codes only.
+  metadata     Json?
+
+  @@index([resourceType, resourceId])
+  @@index([actorId])
+  @@index([at])
+  @@map("audit_log")
+}

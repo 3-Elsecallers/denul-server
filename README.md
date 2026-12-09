@@ -6,7 +6,8 @@ Express + TypeScript API for Denul. Design docs live in `../docs/`; agent and co
 
 - Node 26 (`.nvmrc`)
 - pnpm 12 (`packageManager` in `package.json`)
-- Docker (tests from M2 onwards start Postgres with Testcontainers)
+- Docker (tests start a throwaway Postgres with Testcontainers)
+- For `pnpm dev`: the Postgres from `../infrastructure` (`docker compose up -d postgres`) and a `.env` (see `.env.example`)
 
 ## Commands
 
@@ -20,6 +21,10 @@ Express + TypeScript API for Denul. Design docs live in `../docs/`; agent and co
 | `pnpm test` / `pnpm test:watch` | Tests                                                                 |
 | `pnpm boundaries`               | Module-boundary rules (`.dependency-cruiser.cjs`)                     |
 | `pnpm format`                   | Format all files with Prettier                                        |
+| `pnpm db:generate`              | Generate the Prisma client into `src/generated/` (not in git)         |
+| `pnpm db:migrate:new --name x`  | Create a migration **without applying it**: review/edit the SQL first |
+| `pnpm db:migrate`               | Apply pending migrations (uses `MIGRATION_DATABASE_URL`, owner role)  |
+| `pnpm db:ownership`             | Check each repo only touches its own module's models                  |
 
 ## Layout
 
@@ -29,7 +34,7 @@ src/
 ├── main.ts       # HTTP entrypoint
 ├── worker.ts     # background-job entrypoint (same image, different command)
 ├── platform/     # shared infrastructure; never imports from modules/
-└── modules/      # one folder per business module (from M2 onwards)
+└── modules/      # one folder per business module; each owns its <module>.prisma
 ```
 
 The module rules (enforced by `pnpm boundaries`):
