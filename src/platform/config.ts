@@ -12,6 +12,34 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** The restricted application role (member of denul_app). Never the schema owner. */
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// URL'),
+
+  /**
+   * The one origin browsers use (Nginx), e.g. https://clinic.example or http://localhost:8080.
+   * Used for links in emails and the CSRF Origin check.
+   */
+  APP_ORIGIN: z.url().transform((url) => new URL(url).origin),
+  /** Send the session cookie only over HTTPS. Browsers also accept Secure cookies on localhost. */
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  SESSION_IDLE_MINUTES_STAFF: z.coerce.number().int().positive().default(30),
+  SESSION_ABSOLUTE_HOURS_STAFF: z.coerce.number().int().positive().default(12),
+
+  /** "smtp" sends real email (Mailpit locally); "memory" keeps messages in-process (tests). */
+  EMAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),
+  /** "mailpit" delivers SMS as emails to Mailpit (no provider chosen yet); "memory" for tests. */
+  SMS_TRANSPORT: z.enum(['mailpit', 'memory']).default('mailpit'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  /** Implicit TLS (port 465). STARTTLS is negotiated automatically when offered. */
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default('Clinic <no-reply@localhost>'),
 });
 
 export type Config = z.infer<typeof EnvSchema>;
@@ -24,6 +52,14 @@ export class ConfigError extends Error {
  * Parses configuration from the given environment.
  * Error messages name the variables that failed, never their values (they may be secrets).
  */
+let current: Config | undefined;
+
+/** The configuration loaded at startup. Throws if called before loadConfig(). */
+export function getConfig(): Config {
+  if (!current) throw new ConfigError('Configuration not loaded: call loadConfig() at startup');
+  return current;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = EnvSchema.safeParse(env);
   if (!result.success) {
@@ -32,6 +68,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .join('; ');
     throw new ConfigError(`Invalid configuration: ${problems}`);
   }
+  current = result.data;
   return result.data;
 }
 

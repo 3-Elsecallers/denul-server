@@ -24,7 +24,7 @@ describe('audit.record', () => {
     const patientId = randomUUID();
 
     await record({
-      actor: { type: 'DOCTOR', userId },
+      actor: { type: 'DOCTOR', userId, roles: ['DOCTOR'] },
       action: 'patient.viewed',
       resource: { type: 'patient', id: patientId },
       metadata: { appointmentId: 'abc', reason: 'consultation' },
@@ -58,7 +58,7 @@ describe('audit.record', () => {
   it('rejects metadata keys that look like PHI or secrets, and writes nothing', async () => {
     await expect(
       record({
-        actor: { type: 'ADMIN', userId: randomUUID() },
+        actor: { type: 'ADMIN', userId: randomUUID(), roles: ['ADMIN'] },
         action: 'patient.viewed',
         resource: { type: 'patient', id: randomUUID() },
         metadata: { phone: '+233201234567' },

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
+import { loadConfig } from '../src/platform/config.js';
 import { disconnectDb, initDb } from '../src/platform/db.js';
 import { closeOwnerClient, truncateAll } from './helpers/db.js';
 
@@ -7,7 +8,8 @@ import { closeOwnerClient, truncateAll } from './helpers/db.js';
  * empty tables. Test files run one at a time (vitest.config.ts) because they share one database.
  */
 beforeAll(() => {
-  initDb(inject('appDatabaseUrl'));
+  const config = loadConfig({ ...process.env, DATABASE_URL: inject('appDatabaseUrl') });
+  initDb(config.DATABASE_URL);
 });
 
 beforeEach(async () => {

@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import express, { type Express } from 'express';
 import { pinoHttp } from 'pino-http';
 import { clinicConfigRouter } from './modules/clinic-config/clinic-config.routes.js';
+import { identityRouter } from './modules/identity/identity.routes.js';
+import { resolveSession } from './modules/identity/identity.service.js';
+import { staffRouter } from './modules/staff/staff.routes.js';
+import { sessionMiddleware } from './platform/auth.js';
+import { getConfig } from './platform/config.js';
+import { csrfGuard } from './platform/csrf.js';
 import { errorHandler, notFoundHandler } from './platform/errors.js';
 import type { Logger } from './platform/logger.js';
 import { generateOpenApiDocument } from './platform/openapi.js';
@@ -49,9 +55,12 @@ export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
     }),
   );
 
-  app.use(express.json({ limit: '100kb' }));
-
   const api = express.Router();
+
+  // Order matters: reject cross-site and non-JSON writes before parsing or touching sessions.
+  api.use(csrfGuard(() => getConfig().APP_ORIGIN));
+  api.use(express.json({ limit: '100kb' }));
+  api.use(sessionMiddleware(resolveSession));
 
   // Liveness: the process is up. Used by the container healthcheck; never touches dependencies.
   api.get('/health', (_req, res) => {
@@ -66,6 +75,8 @@ export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
 
   // Module routers. Every route is declared with defineRoute (platform/http.ts).
   api.use(clinicConfigRouter());
+  api.use(identityRouter());
+  api.use(staffRouter());
 
   if (exposeApiDocs) {
     api.get('/openapi.json', (_req, res) => {

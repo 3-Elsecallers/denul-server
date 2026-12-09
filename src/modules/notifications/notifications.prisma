@@ -1,0 +1,31 @@
+// Owned by the notifications module (domain-model.md §2.13). One row per delivery attempt.
+// Never PHI or secrets: `params` holds only a template's non-secret parameters, and the
+// recipient's address is not stored (it's looked up from userId when needed).
+
+enum NotificationChannel {
+  SMS
+  EMAIL
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model NotificationLog {
+  id                String              @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId            String?             @map("user_id") @db.Uuid
+  channel           NotificationChannel
+  templateKey       String              @map("template_key")
+  params            Json
+  status            NotificationStatus
+  providerMessageId String?             @map("provider_message_id")
+  /// Short failure reason from the provider. Never message content.
+  error             String?
+  sentAt            DateTime?           @map("sent_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("notification_log")
+}

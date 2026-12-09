@@ -46,7 +46,8 @@ The module rules (enforced by `pnpm boundaries`):
 - A module imports another module **only** through `<module>.service.ts`.
 - `platform/` never imports from `modules/`.
 - Only `*.repo.ts` files use the database client (`platform/db.ts`). Services control transactions through `platform/transaction.ts`.
-- Routes are declared with `defineRoute` (`platform/http.ts`): one declaration is the Express route, its validation, and its OpenAPI contract.
+- Routes are declared with `defineRoute` (`platform/http.ts`): one declaration is the Express route, its access rule (`'public' | 'signed-in' | { roles }`), its validation, and its OpenAPI contract.
+- Tests that sign in use `test/helpers/auth.ts` (`signedInAs(app, ['ADMIN'])`, `useJobs()`); writes send `Origin: APP_ORIGIN` like a browser.
 - Contracts import `z` from `platform/zod.ts`, never from `zod` (ESLint).
 
 ## Docker

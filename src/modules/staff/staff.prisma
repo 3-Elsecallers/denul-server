@@ -1,0 +1,26 @@
+// Owned by the staff module (domain-model.md §2.3). One profile per staff user.
+// `userId` is identity's user ID: a plain column, no cross-module relation (ADR-0006).
+// Deferred until needed: photo, signature image (file storage), offered consultation types (M8).
+//
+// Hand-written in migrations: a registration body other than NONE needs a registration number.
+
+enum RegistrationBody {
+  MDC
+  PHARMACY_COUNCIL
+  NONE
+}
+
+model StaffProfile {
+  userId             String           @id @map("user_id") @db.Uuid
+  fullName           String           @map("full_name")
+  /// e.g. "Dr."
+  title              String?
+  specialty          String?
+  bio                String?
+  registrationBody   RegistrationBody @map("registration_body")
+  registrationNumber String?          @map("registration_number")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("staff_profile")
+}

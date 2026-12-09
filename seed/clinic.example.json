@@ -19,5 +19,10 @@
       "durationMinutes": 20,
       "feePesewas": 15000
     }
-  ]
+  ],
+  "admin": {
+    "email": "admin@example-clinic.test",
+    "phone": "+233200000001",
+    "fullName": "Clinic Administrator"
+  }
 }

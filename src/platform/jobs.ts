@@ -176,3 +176,17 @@ export async function stopJobs(): Promise<void> {
     runtime = undefined;
   }
 }
+
+/** A job definition with its handler, as listed in src/job-registry.ts. */
+export interface RegisteredJob<T extends object> {
+  definition: JobDefinition<T>;
+  handler: JobHandler<T>;
+}
+
+/** Pairs a definition with its handler; keeps each entry's data type in a shared list. */
+export function job<T extends object>(
+  definition: JobDefinition<T>,
+  handler: JobHandler<T>,
+): RegisteredJob<object> {
+  return { definition, handler } as unknown as RegisteredJob<object>;
+}

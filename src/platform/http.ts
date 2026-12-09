@@ -1,6 +1,9 @@
-import type { Request, Router } from 'express';
+import type { Request, Response, Router } from 'express';
 import type { z } from 'zod';
+import { hasRole, type Actor, type RequestContext, type Role } from './actor.js';
+import { forbidden, requestContext, unauthenticated } from './auth.js';
 import { ErrorBodySchema, registry } from './openapi.js';
+import type { RateLimiter } from './rate-limit.js';
 
 /**
  * `defineRoute`: one declaration that is both the Express route and its OpenAPI contract
@@ -11,20 +14,34 @@ import { ErrorBodySchema, registry } from './openapi.js';
  * - The handler's result is parsed with the response schema before it is sent. Undeclared
  *   fields are stripped, so a handler can't leak data the contract doesn't mention. A result
  *   that doesn't match is a server bug: 500, never a 400.
- * - Every route must state its `access`. Only 'public' exists until authentication (M6).
+ * - Every route must state its `access`, checked before anything else (so anonymous callers
+ *   learn nothing about a route's inputs): 401 when not signed in, 403 without a listed role.
+ *   Access is the coarse check; services still check relationships (e.g. "my own patients").
  */
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Schema = z.ZodType;
 type Infer<T> = T extends Schema ? z.infer<T> : undefined;
 
-export type RouteAccess = 'public';
+export type RouteAccess =
+  /** Anyone, signed in or not. */
+  | 'public'
+  /** Any signed-in user. */
+  | 'signed-in'
+  /** Signed in with at least one of these roles. */
+  | { roles: readonly Role[] };
 
 export interface RouteInput<P, Q, B> {
   params: Infer<P>;
   query: Infer<Q>;
   body: Infer<B>;
+  /** Who is calling: PUBLIC when not signed in. */
+  actor: Actor;
+  /** IP and user agent, for audit entries. */
+  context: RequestContext;
   req: Request;
+  /** For the few handlers that set cookies (login, logout). Don't send responses with it. */
+  res: Response;
 }
 
 export interface RouteDefinition<
@@ -51,6 +68,8 @@ export interface RouteDefinition<
   };
   /** Expected error responses, documented in the contract (e.g. 404, 409). */
   errors?: { status: number; description: string }[];
+  /** Applied before access checks and validation; adds a documented 429. */
+  rateLimit?: RateLimiter;
   handler: (input: RouteInput<P, Q, B>) => Promise<R extends Schema ? z.input<R> : undefined>;
 }
 
@@ -107,6 +126,17 @@ function registerContract(
       ...(hasInput
         ? { 400: errorResponse('Invalid request (validation_error, invalid_json)') }
         : {}),
+      ...(definition.access === 'public'
+        ? {}
+        : { 401: errorResponse('Not signed in (unauthenticated)') }),
+      ...(typeof definition.access === 'object'
+        ? {
+            403: errorResponse(
+              `Requires role: ${definition.access.roles.join(' or ')} (forbidden)`,
+            ),
+          }
+        : {}),
+      ...(definition.rateLimit ? { 429: errorResponse('Too many attempts (rate_limited)') } : {}),
       ...Object.fromEntries(
         (definition.errors ?? []).map((e) => [e.status, errorResponse(e.description)]),
       ),
@@ -123,12 +153,19 @@ export function defineRoute<
 >(router: Router, definition: RouteDefinition<P, Q, B, R>): void {
   registerContract(definition);
 
-  router[definition.method](definition.path, async (req, res) => {
+  const handlers = definition.rateLimit ? [definition.rateLimit.middleware()] : [];
+
+  router[definition.method](definition.path, ...handlers, async (req, res) => {
+    checkAccess(definition.access, req.actor);
+
     const input = {
       params: definition.params ? definition.params.parse(req.params) : undefined,
       query: definition.query ? definition.query.parse(req.query) : undefined,
       body: definition.body ? definition.body.parse(req.body) : undefined,
+      actor: req.actor,
+      context: requestContext(req),
       req,
+      res,
     } as RouteInput<P, Q, B>;
 
     const result = await definition.handler(input);
@@ -146,4 +183,11 @@ export function defineRoute<
     }
     res.status(status).json(checked.data);
   });
+}
+
+function checkAccess(access: RouteAccess, actor: Actor | undefined): void {
+  if (access === 'public') return;
+  if (!actor || actor.type === 'PUBLIC' || actor.type === 'SYSTEM') throw unauthenticated();
+  if (access === 'signed-in') return;
+  if (!access.roles.some((role) => hasRole(actor, role))) throw forbidden();
 }
