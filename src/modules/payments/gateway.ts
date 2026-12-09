@@ -98,14 +98,32 @@ export function paystackGateway(secretKey: string, baseUrl: string): PaymentGate
   };
 }
 
-/** In-process gateway. Tests settle payments with `settle()`. Never allowed in production (config). */
+/** A checkout page's view of a fake transaction (the dev fake checkout page). */
+export interface FakeCheckout {
+  reference: string;
+  amountPesewas: number;
+  currency: string;
+  /** Where the page sends the patient afterwards, with Paystack's query parameters. */
+  returnUrl: string;
+  status: VerifiedTransaction['status'];
+}
+
+/**
+ * In-process gateway. Tests settle payments with `settle()`; the dev checkout page uses
+ * `checkout()` and `complete()` with the token from the authorization URL (it acts as the
+ * capability, like Paystack's access code). Never allowed in production (config).
+ */
 export interface FakeGateway extends PaymentGateway {
   settle(reference: string, outcome?: Partial<VerifiedTransaction>): void;
+  checkout(token: string): FakeCheckout | null;
+  /** Pays or cancels an open checkout; returns its reference, or null if unknown or closed. */
+  complete(token: string, outcome: 'paid' | 'cancelled'): string | null;
   failNext: number;
 }
 
 export function fakeGateway(appOrigin: string): FakeGateway {
   const transactions = new Map<string, { amountPesewas: number; result: VerifiedTransaction }>();
+  const checkouts = new Map<string, { reference: string; callbackUrl: string }>();
   const gateway: FakeGateway = {
     failNext: 0,
     initialize(input) {
@@ -123,10 +141,9 @@ export function fakeGateway(appOrigin: string): FakeGateway {
           paidAt: null,
         },
       });
-      const token = randomBytes(6).toString('hex');
-      return Promise.resolve({
-        authorizationUrl: `${appOrigin}/dev/fake-checkout/${token}?reference=${input.reference}`,
-      });
+      const token = randomBytes(16).toString('base64url');
+      checkouts.set(token, { reference: input.reference, callbackUrl: input.callbackUrl });
+      return Promise.resolve({ authorizationUrl: `${appOrigin}/dev/fake-checkout/${token}` });
     },
     verify(reference) {
       if (gateway.failNext > 0) {
@@ -146,6 +163,31 @@ export function fakeGateway(appOrigin: string): FakeGateway {
         });
       }
       return Promise.resolve(tx.result);
+    },
+    checkout(token) {
+      const open = checkouts.get(token);
+      const tx = open && transactions.get(open.reference);
+      if (!open || !tx) return null;
+      const returnUrl = new URL(open.callbackUrl);
+      // Paystack appends both on return.
+      returnUrl.searchParams.set('trxref', open.reference);
+      returnUrl.searchParams.set('reference', open.reference);
+      return {
+        reference: open.reference,
+        amountPesewas: tx.amountPesewas,
+        currency: 'GHS',
+        returnUrl: returnUrl.toString(),
+        status: tx.result.status,
+      };
+    },
+    complete(token, outcome) {
+      const open = gateway.checkout(token);
+      if (open?.status !== 'pending') return null;
+      gateway.settle(
+        open.reference,
+        outcome === 'paid' ? {} : { status: 'abandoned', channel: null, paidAt: null },
+      );
+      return open.reference;
     },
     settle(reference, outcome = {}) {
       const tx = transactions.get(reference);

@@ -487,3 +487,51 @@ describe('appointment state machine', () => {
     }
   });
 });
+
+describe('dev fake checkout (PAYMENT_GATEWAY=fake)', () => {
+  const tokenOf = (res: request.Response) =>
+    (view(res).payment?.authorizationUrl ?? '').split('/dev/fake-checkout/')[1] ?? '';
+
+  it('paying confirms the booking at once and returns to the app like Paystack', async () => {
+    const patient = await readyPatient(app);
+    const booked = await book(patient.cookie);
+    const id = view(booked).appointmentId;
+    const token = tokenOf(booked);
+
+    const shown = await request(app).get(`/api/payments/fake/${token}`);
+    expect(shown.body).toMatchObject({ amountPesewas: FEE, currency: 'GHS', status: 'pending' });
+
+    const paid = await request(app)
+      .post(`/api/payments/fake/${token}`)
+      .set('Origin', APP_ORIGIN)
+      .send({ outcome: 'paid' });
+    expect(paid.status).toBe(200);
+    const reference = await referenceOf(id);
+    expect((paid.body as { returnUrl: string }).returnUrl).toBe(
+      `${APP_ORIGIN}/appointments/${id}/paid?trxref=${reference}&reference=${reference}`,
+    );
+    expect(await statusOf(id)).toBe('confirmed');
+
+    const again = await request(app)
+      .post(`/api/payments/fake/${token}`)
+      .set('Origin', APP_ORIGIN)
+      .send({ outcome: 'paid' });
+    expect(again.status).toBe(404);
+  });
+
+  it('cancelling leaves the booking unpaid', async () => {
+    const patient = await readyPatient(app);
+    const booked = await book(patient.cookie);
+    const res = await request(app)
+      .post(`/api/payments/fake/${tokenOf(booked)}`)
+      .set('Origin', APP_ORIGIN)
+      .send({ outcome: 'cancelled' });
+    expect(res.status).toBe(200);
+    expect(await statusOf(view(booked).appointmentId)).toBe('pending_payment');
+  });
+
+  it('an unknown token is not found', async () => {
+    const res = await request(app).get(`/api/payments/fake/${'a'.repeat(22)}`);
+    expect(res.status).toBe(404);
+  });
+});

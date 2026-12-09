@@ -1087,6 +1087,63 @@
           "data"
         ],
         "additionalProperties": {}
+      },
+      "FakeCheckout": {
+        "type": "object",
+        "properties": {
+          "amountPesewas": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "abandoned",
+              "pending"
+            ]
+          },
+          "returnUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "amountPesewas",
+          "currency",
+          "status",
+          "returnUrl"
+        ]
+      },
+      "FakeCheckoutResult": {
+        "type": "object",
+        "properties": {
+          "returnUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "returnUrl"
+        ]
+      },
+      "CompleteFakeCheckout": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
       }
     },
     "parameters": {}
@@ -2957,6 +3014,158 @@
           },
           "401": {
             "description": "Missing or invalid signature (invalid_signature)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts (rate_limited)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/fake/{token}": {
+      "get": {
+        "summary": "Dev fake checkout: read",
+        "description": "Only when PAYMENT_GATEWAY=fake (never in production).",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{22}$"
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The checkout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FakeCheckout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (validation_error, invalid_json)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or ended checkout, or not the fake gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts (rate_limited)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Dev fake checkout: pay or cancel",
+        "description": "Only when PAYMENT_GATEWAY=fake (never in production). Paying confirms at once, as the webhook would.",
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{22}$"
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFakeCheckout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the patient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FakeCheckoutResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (validation_error, invalid_json)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or ended checkout, or not the fake gateway",
             "content": {
               "application/json": {
                 "schema": {

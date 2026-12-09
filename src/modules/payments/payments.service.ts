@@ -290,6 +290,45 @@ export async function handlePaystackWebhook(
 }
 
 /** Tests only: the in-process gateway (PAYMENT_GATEWAY=fake), to settle payments. */
+// --- Dev fake checkout ------------------------------------------------------------------------
+
+const fakeCheckoutNotFound = () =>
+  new AppError('not_found', 'This checkout has ended or does not exist', 404);
+
+/** The fake gateway, or "not found" in any environment that uses Paystack. */
+function devFakeGateway(): FakeGateway {
+  if (getConfig().PAYMENT_GATEWAY !== 'fake') throw fakeCheckoutNotFound();
+  return getGateway() as FakeGateway;
+}
+
+export function getFakeCheckout(token: string) {
+  const checkout = devFakeGateway().checkout(token);
+  if (!checkout) throw fakeCheckoutNotFound();
+  return {
+    amountPesewas: checkout.amountPesewas,
+    currency: checkout.currency,
+    status: checkout.status,
+    returnUrl: checkout.returnUrl,
+  };
+}
+
+/**
+ * Pays or cancels a fake checkout. Paying also confirms it at once, as Paystack's webhook would
+ * (the worker runs in another process and can't see this in-memory gateway).
+ */
+export async function completeFakeCheckout(
+  token: string,
+  outcome: 'paid' | 'cancelled',
+  context: RequestContext = {},
+): Promise<{ returnUrl: string }> {
+  const gateway = devFakeGateway();
+  const reference = gateway.complete(token, outcome);
+  const checkout = gateway.checkout(token);
+  if (!reference || !checkout) throw fakeCheckoutNotFound();
+  if (outcome === 'paid') await settleFromProvider(reference, context);
+  return { returnUrl: checkout.returnUrl };
+}
+
 export function fakeGatewayForTests(): FakeGateway {
   if (getConfig().PAYMENT_GATEWAY !== 'fake') throw new Error('Needs PAYMENT_GATEWAY=fake');
   return getGateway() as FakeGateway;
