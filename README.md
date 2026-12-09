@@ -11,24 +11,24 @@ Express + TypeScript API for Denul. Design docs live in `../docs/`; agent and co
 
 ## Commands
 
-| Command                                                  | What it does                                                          |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `pnpm install`                                           | Install dependencies                                                  |
-| `pnpm dev`                                               | Run the API with reload (reads `.env` if present; see `.env.example`) |
-| `pnpm dev:worker`                                        | Run the background-job worker with reload                             |
-| `pnpm build`                                             | Compile to `dist/`                                                    |
-| `pnpm check`                                             | Everything CI runs: typecheck, lint, format check, boundaries, tests  |
-| `pnpm test` / `pnpm test:watch`                          | Tests                                                                 |
-| `pnpm boundaries`                                        | Module-boundary rules (`.dependency-cruiser.cjs`)                     |
-| `pnpm format`                                            | Format all files with Prettier                                        |
-| `pnpm db:generate`                                       | Generate the Prisma client into `src/generated/` (not in git)         |
-| `pnpm db:migrate:new --name x`                           | Create a migration **without applying it**: review/edit the SQL first |
-| `pnpm db:migrate`                                        | Apply pending migrations (uses `MIGRATION_DATABASE_URL`, owner role)  |
-| `pnpm db:ownership`                                      | Check each repo only touches its own module's models                  |
-| `pnpm openapi:generate`                                  | Regenerate `openapi.json` from the route contracts (commit it)        |
-| `pnpm openapi:check`                                     | Fail if `openapi.json` is out of date (runs in `pnpm check`)          |
-| `pnpm seed <file.json>`                                  | Configure the clinic and consultation types (see `seed/`)             |
-| `pnpm tsx scripts/pgboss-sql.ts install\|upgrade <from>` | Print pg-boss DDL for a hand-written migration                        |
+| Command                                                  | What it does                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm install`                                           | Install dependencies                                                               |
+| `pnpm dev`                                               | Run the API with reload (reads `.env` if present; see `.env.example`)              |
+| `pnpm dev:worker`                                        | Run the background-job worker with reload                                          |
+| `pnpm build`                                             | Compile to `dist/`                                                                 |
+| `pnpm check`                                             | Everything CI runs: typecheck, lint, format, boundaries, ownership, openapi, tests |
+| `pnpm test` / `pnpm test:watch`                          | Tests                                                                              |
+| `pnpm boundaries`                                        | Module-boundary rules (`.dependency-cruiser.cjs`)                                  |
+| `pnpm format`                                            | Format all files with Prettier                                                     |
+| `pnpm db:generate`                                       | Generate the Prisma client into `src/generated/` (not in git)                      |
+| `pnpm db:migrate:new --name x`                           | Create a migration **without applying it**: review/edit the SQL first              |
+| `pnpm db:migrate`                                        | Apply pending migrations (uses `MIGRATION_DATABASE_URL`, owner role)               |
+| `pnpm db:ownership`                                      | Check each repo only touches its own module's models                               |
+| `pnpm openapi:generate`                                  | Regenerate `openapi.json` from the route contracts (commit it)                     |
+| `pnpm openapi:check`                                     | Fail if `openapi.json` is out of date (runs in `pnpm check`)                       |
+| `pnpm seed <file.json>`                                  | Configure the clinic and consultation types (see `seed/`)                          |
+| `pnpm tsx scripts/pgboss-sql.ts install\|upgrade <from>` | Print pg-boss DDL for a hand-written migration                                     |
 
 ## Layout
 

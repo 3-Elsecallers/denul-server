@@ -6,4 +6,4 @@
 
 - Creating a staff member creates the identity account, the profile and the invite job in **one transaction**.
 - Doctors must be registered with MDC, pharmacists with the Pharmacy Council (contract + DB CHECK on the number).
-- Deferred until needed: photo and signature image (file storage), the consultation types a doctor offers (M8), disabling staff.
+- Deferred until needed: photo and signature image (file storage), the consultation types a doctor offers (for now every doctor offers every active type), disabling staff.

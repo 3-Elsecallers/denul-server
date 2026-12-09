@@ -1,7 +1,7 @@
 # patients
 
 **Owns:** `patient` 🩺, `consent`.
-**Exposes** (`patients.service.ts`): `registerPatient`, `getOwnProfile`, `acceptCurrentPolicies`, `isReadyToBook` (for booking, M9).
+**Exposes** (`patients.service.ts`): `registerPatient`, `getOwnProfile`, `acceptCurrentPolicies`, `isReadyToBook` (booking guard).
 **Routes:** `POST /api/patients/me`, `GET /api/patients/me`, `POST /api/patients/me/policies` (all `PATIENT`).
 
 - **Registration** (ADR-0017, ADR-0020): profile, Ghana Card and consents in one transaction. Adults only (18+ in clinic time). The client sends the policy versions it showed; they must be the current ones (`GET /api/clinic` → `policies`).
