@@ -6,6 +6,12 @@ import { z } from 'zod';
  * The process refuses to start if any is missing or invalid (spec 000 §3.8).
  * Clinic-editable settings live in the database (ClinicSettings), not here.
  */
+/** 32 random bytes, base64-encoded, decoded to a Buffer. */
+const secretKey = z
+  .string()
+  .transform((value) => Buffer.from(value, 'base64'))
+  .refine((key) => key.length === 32, 'must be 32 random bytes, base64 (openssl rand -base64 32)');
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
@@ -25,6 +31,16 @@ const EnvSchema = z.object({
     .transform((v) => v === 'true'),
   SESSION_IDLE_MINUTES_STAFF: z.coerce.number().int().positive().default(30),
   SESSION_ABSOLUTE_HOURS_STAFF: z.coerce.number().int().positive().default(12),
+  SESSION_IDLE_DAYS_PATIENT: z.coerce.number().int().positive().default(7),
+  SESSION_ABSOLUTE_DAYS_PATIENT: z.coerce.number().int().positive().default(30),
+
+  /**
+   * Secret keys: 32 random bytes, base64 (`openssl rand -base64 32`). Never reuse one for
+   * another purpose. Losing GHANA_CARD_ENC_KEY makes stored Ghana Card numbers unreadable.
+   */
+  OTP_HMAC_KEY: secretKey,
+  GHANA_CARD_ENC_KEY: secretKey,
+  GHANA_CARD_HMAC_KEY: secretKey,
 
   /** "smtp" sends real email (Mailpit locally); "memory" keeps messages in-process (tests). */
   EMAIL_TRANSPORT: z.enum(['smtp', 'memory']).default('smtp'),

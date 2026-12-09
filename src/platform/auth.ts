@@ -78,14 +78,21 @@ export interface SessionCookieOptions {
 export function setSessionCookie(
   res: Response,
   token: string,
-  options: SessionCookieOptions,
+  options: SessionCookieOptions & {
+    /**
+     * Keep the cookie across browser restarts for this long (patients, on their own phones).
+     * Omitted: a browser-session cookie (staff, often on shared computers). Either way, expiry
+     * is enforced server-side (idle + absolute).
+     */
+    maxAgeMs?: number;
+  },
 ): void {
-  // No Max-Age: a browser-session cookie. Expiry is enforced server-side (idle + absolute).
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: options.secure,
     sameSite: 'lax',
     path: '/',
+    ...(options.maxAgeMs === undefined ? {} : { maxAge: options.maxAgeMs }),
   });
 }
 

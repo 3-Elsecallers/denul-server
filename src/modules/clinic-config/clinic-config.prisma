@@ -20,6 +20,10 @@ model ClinicSettings {
   privacyVersion                String   @map("privacy_version")
   refundPolicyVersion           String   @map("refund_policy_version")
   bookingHoldMinutes            Int      @default(10) @map("booking_hold_minutes")
+  /// How far ahead patients can book.
+  bookingHorizonDays            Int      @default(30) @map("booking_horizon_days")
+  /// The earliest bookable slot starts at least this long from now.
+  minBookingNoticeMinutes       Int      @default(120) @map("min_booking_notice_minutes")
   orderPaymentHoldMinutes       Int      @default(30) @map("order_payment_hold_minutes")
   noShowGraceMinutes            Int      @default(15) @map("no_show_grace_minutes")
   rescheduleCutoffHours         Int      @default(24) @map("reschedule_cutoff_hours")

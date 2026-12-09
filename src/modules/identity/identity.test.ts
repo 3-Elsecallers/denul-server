@@ -51,7 +51,13 @@ describe('staff login', () => {
     const res = await login(staff.email.toUpperCase(), PASSWORD); // email is case-insensitive
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ userId: staff.userId, email: staff.email, roles: ['DOCTOR'] });
+    expect(res.body).toEqual({
+      userId: staff.userId,
+      email: staff.email,
+      emailVerified: false, // the test sets the password directly, not through the invite
+      phone: expect.stringMatching(/^\+233\d{9}$/) as string,
+      roles: ['DOCTOR'],
+    });
 
     const setCookie = (res.headers['set-cookie'] as unknown as string[])[0] ?? '';
     expect(setCookie).toMatch(/^sid=[A-Za-z0-9_-]{43};/);
@@ -69,7 +75,13 @@ describe('staff login', () => {
     const admin = await signedInAs(app, ['ADMIN']);
     const res = await request(app).get('/api/auth/me').set('Cookie', admin.cookie);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ userId: admin.userId, email: admin.email, roles: ['ADMIN'] });
+    expect(res.body).toEqual({
+      userId: admin.userId,
+      email: admin.email,
+      emailVerified: false, // the test sets the password directly, not through the invite
+      phone: expect.stringMatching(/^\+233\d{9}$/) as string,
+      roles: ['ADMIN'],
+    });
   });
 
   it('gives the same answer for unknown email, wrong password, no password yet, and disabled', async () => {

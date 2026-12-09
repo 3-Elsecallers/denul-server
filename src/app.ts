@@ -4,6 +4,8 @@ import { pinoHttp } from 'pino-http';
 import { clinicConfigRouter } from './modules/clinic-config/clinic-config.routes.js';
 import { identityRouter } from './modules/identity/identity.routes.js';
 import { resolveSession } from './modules/identity/identity.service.js';
+import { patientsRouter } from './modules/patients/patients.routes.js';
+import { schedulingRouter } from './modules/scheduling/scheduling.routes.js';
 import { staffRouter } from './modules/staff/staff.routes.js';
 import { sessionMiddleware } from './platform/auth.js';
 import { getConfig } from './platform/config.js';
@@ -77,6 +79,8 @@ export function createApp({ logger, exposeApiDocs = false }: AppDeps): Express {
   api.use(clinicConfigRouter());
   api.use(identityRouter());
   api.use(staffRouter());
+  api.use(patientsRouter());
+  api.use(schedulingRouter());
 
   if (exposeApiDocs) {
     api.get('/openapi.json', (_req, res) => {

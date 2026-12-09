@@ -53,6 +53,11 @@ describe('GET /api/clinic', () => {
       contactPhone: '+233200000000',
       contactEmail: 'hello@test-clinic.test',
       address: '1 Test Street, Accra',
+      policies: {
+        termsVersion: '2026-12-01',
+        privacyVersion: '2026-12-01',
+        refundPolicyVersion: '2026-12-01',
+      },
     });
   });
 });
@@ -107,6 +112,29 @@ describe('consultation types', () => {
     expect(active.map((t) => [t.name, t.durationMinutes, t.feePesewas])).toEqual([
       ['General', 30, 20000],
     ]);
+  });
+
+  it('GET /api/consultation-types lists active types publicly', async () => {
+    await saveConsultationType(system, { name: 'General', durationMinutes: 20, feePesewas: 15000 });
+    await saveConsultationType(system, {
+      name: 'Retired',
+      durationMinutes: 20,
+      feePesewas: 0,
+      isActive: false,
+    });
+    const res = await request(app).get('/api/consultation-types');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      items: [
+        {
+          id: expect.any(String) as string,
+          name: 'General',
+          description: null,
+          durationMinutes: 20,
+          feePesewas: 15000,
+        },
+      ],
+    });
   });
 });
 

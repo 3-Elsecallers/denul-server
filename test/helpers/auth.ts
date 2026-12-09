@@ -5,6 +5,7 @@ import { afterAll, beforeAll, inject } from 'vitest';
 import { jobDefinitions } from '../../src/job-registry.js';
 import { createApp } from '../../src/app.js';
 import { configureClinic } from '../../src/modules/clinic-config/clinic-config.service.js';
+import { memoryOutbox } from '../../src/modules/notifications/notifications.service.js';
 import { createStaffMember } from '../../src/modules/staff/staff.service.js';
 import type { StaffRole } from '../../src/platform/actor.js';
 import { startJobs, stopJobs } from '../../src/platform/jobs.js';
@@ -125,4 +126,44 @@ export async function configureTestClinic(): Promise<void> {
       refundPolicyVersion: '2026-12-01',
     },
   );
+}
+
+let phoneCounter = 0;
+
+/** A fresh Ghana mobile number for each call. */
+export function newPatientPhone(): string {
+  phoneCounter += 1;
+  return `+23355${String(1_000_000 + phoneCounter).padStart(7, '0')}`;
+}
+
+/** The latest code texted to a phone (memory SMS transport). */
+export function lastCodeSentTo(phone: string): string {
+  const sms = memoryOutbox()
+    .sms.filter((m) => m.to === phone)
+    .at(-1);
+  const code = sms?.text.match(/^\d{6}/)?.[0];
+  if (!code) throw new Error('no code was texted to this phone');
+  return code;
+}
+
+/** Signs a patient in by SMS code (creating the account on first use). */
+export async function signInPatient(
+  app: Express,
+  phone = newPatientPhone(),
+): Promise<{ userId: string; phone: string; cookie: string }> {
+  const sent = await request(app)
+    .post('/api/auth/patient/code')
+    .set('Origin', APP_ORIGIN)
+    .send({ phone });
+  if (sent.status !== 202) throw new Error(`code request failed: ${String(sent.status)}`);
+  const res = await request(app)
+    .post('/api/auth/patient/verify')
+    .set('Origin', APP_ORIGIN)
+    .send({ phone, code: lastCodeSentTo(phone) });
+  if (res.status !== 200) throw new Error(`code verify failed: ${String(res.status)}`);
+  return {
+    userId: (res.body as { userId: string }).userId,
+    phone,
+    cookie: sessionCookieFrom(res.headers['set-cookie']),
+  };
 }

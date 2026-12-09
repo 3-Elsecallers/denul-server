@@ -1,0 +1,61 @@
+// Owned by the patients module (domain-model.md §2.4). 🩺 = PHI: access is checked and audited.
+// `userId` is identity's user ID: a plain column, no cross-module relation (ADR-0006).
+// Deferred: allergies, current medication, conditions (medical history, after the skeleton).
+//
+// Hand-written in migrations:
+//   - patient: ghana_card_hash is HMAC-SHA256 hex; encrypted value is "v1." + base64url
+//   - patient: date_of_birth not in the future
+//   - consent: append-only (the app role can't UPDATE or DELETE)
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum ConsentType {
+  TERMS
+  PRIVACY
+  DATA_PROCESSING
+  REFUND_POLICY
+}
+
+model Patient {
+  id                 String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId             String   @unique @map("user_id") @db.Uuid
+  fullName           String   @map("full_name")
+  /// 🩺
+  dateOfBirth        DateTime @map("date_of_birth") @db.Date
+  /// 🩺
+  sex                Sex
+  /// AES-256-GCM, key from env (ADR-0017). Bound to user_id (associated data).
+  ghanaCardEncrypted String   @map("ghana_card_encrypted")
+  /// HMAC-SHA256 of the normalized number: finds duplicates without decrypting.
+  ghanaCardHash      String   @unique @map("ghana_card_hash")
+  /// e.g. "GHA-•••••••89-0": safe to show, so no decryption is needed to display it.
+  ghanaCardMasked    String   @map("ghana_card_masked")
+  /// Ghana Post GPS digital address, e.g. "GA-492-3954".
+  ghanaPostGps       String   @map("ghana_post_gps")
+  addressLandmark    String?  @map("address_landmark")
+  city               String
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  consents Consent[]
+
+  @@map("patient")
+}
+
+/// What the patient accepted, which version, when. Append-only: a new version is a new row.
+model Consent {
+  id         String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  patientId  String      @map("patient_id") @db.Uuid
+  type       ConsentType
+  version    String
+  acceptedAt DateTime    @default(now()) @map("accepted_at") @db.Timestamptz(6)
+  ip         String?
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([patientId, type, version])
+  @@map("consent")
+}

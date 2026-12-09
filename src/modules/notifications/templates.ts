@@ -48,6 +48,29 @@ export const templates = {
       ].join('\n'),
     }),
   }),
+  login_code: define<{ code: string; minutes: number }>({
+    channel: 'SMS',
+    secretParams: ['code'],
+    render: ({ code, minutes }, { clinicName }) => ({
+      subject: '',
+      // Code first, so it shows in the notification preview. Never asks the patient to share it.
+      text: `${code} is your ${clinicName} sign-in code. It expires in ${String(minutes)} minutes. Don't share it with anyone.`,
+    }),
+  }),
+  email_code: define<{ code: string; minutes: number }>({
+    channel: 'EMAIL',
+    secretParams: ['code'],
+    render: ({ code, minutes }, { clinicName }) => ({
+      subject: `${code} is your ${clinicName} verification code`,
+      text: [
+        `Enter this code to confirm your email address with ${clinicName}:`,
+        '',
+        code,
+        '',
+        `It expires in ${String(minutes)} minutes. If you didn't ask for it, ignore this email.`,
+      ].join('\n'),
+    }),
+  }),
 } as const;
 
 export type TemplateKey = keyof typeof templates;

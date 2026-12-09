@@ -99,3 +99,25 @@ export async function resendStaffInvite(
     });
   });
 }
+
+export interface Doctor {
+  userId: string;
+  /** e.g. "Dr. Kofi Mensah". */
+  displayName: string;
+  specialty: string | null;
+}
+
+/** Doctors patients can book: signed up (password set) and not disabled. Public information. */
+export async function listBookableDoctors(): Promise<Doctor[]> {
+  return (await listStaff())
+    .filter((m) => m.roles.includes('DOCTOR') && m.status === 'active')
+    .map((m) => ({
+      userId: m.userId,
+      displayName: [m.title, m.fullName].filter(Boolean).join(' '),
+      specialty: m.specialty,
+    }));
+}
+
+export async function findBookableDoctor(userId: string): Promise<Doctor | null> {
+  return (await listBookableDoctors()).find((d) => d.userId === userId) ?? null;
+}

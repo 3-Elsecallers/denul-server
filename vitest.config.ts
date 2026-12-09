@@ -10,6 +10,10 @@ export default defineConfig({
       APP_ORIGIN: 'http://clinic.test',
       EMAIL_TRANSPORT: 'memory',
       SMS_TRANSPORT: 'memory',
+      // Fixed, test-only keys (32 bytes each).
+      OTP_HMAC_KEY: 'dGVzdC1vdHAta2V5LS0tLS0tLS0tLS0tLS0tLS0tLS0=',
+      GHANA_CARD_ENC_KEY: 'dGVzdC1nYy1lbmMta2V5LS0tLS0tLS0tLS0tLS0tLS0=',
+      GHANA_CARD_HMAC_KEY: 'dGVzdC1nYy1obWFjLWtleS0tLS0tLS0tLS0tLS0tLS0=',
     },
     globalSetup: ['test/global-setup.ts'],
     setupFiles: ['test/setup-db.ts'],

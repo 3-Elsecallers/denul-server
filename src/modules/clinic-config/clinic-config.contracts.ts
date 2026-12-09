@@ -10,8 +10,31 @@ export const ClinicProfileSchema = z
     contactPhone: z.string(),
     contactEmail: z.string(),
     address: z.string(),
+    /** Versions a patient accepts at registration (sent back with POST /patients/me). */
+    policies: z.object({
+      termsVersion: z.string(),
+      privacyVersion: z.string(),
+      refundPolicyVersion: z.string(),
+    }),
   })
   .openapi('ClinicProfile');
+
+export const ConsultationTypeListSchema = z
+  .object({
+    items: z.array(
+      z
+        .object({
+          id: z.uuid(),
+          name: z.string(),
+          description: z.string().nullable(),
+          durationMinutes: z.int(),
+          /** Integer pesewas (GHS 1 = 100 pesewas). */
+          feePesewas: z.int(),
+        })
+        .openapi('ConsultationType'),
+    ),
+  })
+  .openapi('ConsultationTypeList');
 
 export type ClinicProfile = z.infer<typeof ClinicProfileSchema>;
 
@@ -32,6 +55,8 @@ export const ConfigureClinicSchema = z.object({
   privacyVersion: policyVersion,
   refundPolicyVersion: policyVersion,
   bookingHoldMinutes: z.int().positive().default(10),
+  bookingHorizonDays: z.int().positive().max(365).default(30),
+  minBookingNoticeMinutes: z.int().nonnegative().max(10_080).default(120),
   orderPaymentHoldMinutes: z.int().positive().default(30),
   noShowGraceMinutes: z.int().positive().default(15),
   rescheduleCutoffHours: z.int().nonnegative().default(24),

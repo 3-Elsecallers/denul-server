@@ -1,9 +1,10 @@
-// Owned by the identity module (domain-model.md §2.2): accounts, roles, sessions and
-// password-setup tokens. Patient OTP challenges arrive in M8.
+// Owned by the identity module (domain-model.md §2.2): accounts, roles, sessions,
+// password-setup tokens (staff) and one-time codes (patients).
 //
 // Hand-written in migrations (Prisma can't express these):
 //   - user: email stored lower-case; phone in E.164; failed_login_count >= 0
 //   - session / password_setup_token: tokens are stored only as SHA-256 hashes
+//   - otp_challenge: codes stored only as HMAC-SHA256 hex; attempts between 0 and 5
 
 enum UserStatus {
   ACTIVE
@@ -20,7 +21,8 @@ enum RoleName {
 
 model User {
   id               String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  email            String     @unique
+  /// Staff: set at creation. Patients: null until verified by email code.
+  email            String?    @unique
   phone            String     @unique
   emailVerifiedAt  DateTime?  @map("email_verified_at") @db.Timestamptz(6)
   phoneVerifiedAt  DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
@@ -37,6 +39,7 @@ model User {
   roles          UserRole[]
   sessions       Session[]
   passwordTokens PasswordSetupToken[]
+  otpChallenges  OtpChallenge[]
 
   @@map("user")
 }
@@ -85,4 +88,33 @@ model PasswordSetupToken {
 
   @@index([userId])
   @@map("password_setup_token")
+}
+
+enum OtpPurpose {
+  /// Patient sign-in (and sign-up) by SMS to `target` (a phone).
+  LOGIN
+  /// A signed-in patient changing to a new phone (not built yet).
+  PHONE_VERIFY
+  /// A signed-in patient proving they own `target` (an email).
+  EMAIL_VERIFY
+}
+
+/// A one-time 6-digit code. Only its HMAC is stored, bound to purpose and target.
+model OtpChallenge {
+  id         String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  purpose    OtpPurpose
+  /// E.164 phone or lower-case email the code was sent to.
+  target     String
+  /// For *_VERIFY: the signed-in user asking. Null for LOGIN.
+  userId     String?    @map("user_id") @db.Uuid
+  codeHash   String     @map("code_hash")
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(6)
+  attempts   Int        @default(0)
+  consumedAt DateTime?  @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([purpose, target, createdAt])
+  @@map("otp_challenge")
 }

@@ -42,6 +42,11 @@ export async function getPublicProfile(): Promise<ClinicProfile> {
     contactPhone: s.contactPhone,
     contactEmail: s.contactEmail,
     address: s.address,
+    policies: {
+      termsVersion: s.termsVersion,
+      privacyVersion: s.privacyVersion,
+      refundPolicyVersion: s.refundPolicyVersion,
+    },
   };
 }
 

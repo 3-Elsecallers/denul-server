@@ -4,6 +4,9 @@ import { ConfigError, loadConfig } from './config.js';
 const required = {
   DATABASE_URL: 'postgresql://app:pw@localhost:5432/denul',
   APP_ORIGIN: 'https://clinic.example/some/path',
+  OTP_HMAC_KEY: Buffer.alloc(32, 1).toString('base64'),
+  GHANA_CARD_ENC_KEY: Buffer.alloc(32, 2).toString('base64'),
+  GHANA_CARD_HMAC_KEY: Buffer.alloc(32, 3).toString('base64'),
 };
 
 describe('loadConfig', () => {
@@ -17,6 +20,11 @@ describe('loadConfig', () => {
       COOKIE_SECURE: true,
       SESSION_IDLE_MINUTES_STAFF: 30,
       SESSION_ABSOLUTE_HOURS_STAFF: 12,
+      SESSION_IDLE_DAYS_PATIENT: 7,
+      SESSION_ABSOLUTE_DAYS_PATIENT: 30,
+      OTP_HMAC_KEY: Buffer.alloc(32, 1),
+      GHANA_CARD_ENC_KEY: Buffer.alloc(32, 2),
+      GHANA_CARD_HMAC_KEY: Buffer.alloc(32, 3),
       EMAIL_TRANSPORT: 'smtp',
       SMS_TRANSPORT: 'mailpit',
       SMTP_HOST: 'localhost',
@@ -26,8 +34,16 @@ describe('loadConfig', () => {
     });
   });
 
+  it('requires 32-byte secret keys, without echoing them', () => {
+    const short = Buffer.alloc(16, 9).toString('base64');
+    expect(() => loadConfig({ ...required, OTP_HMAC_KEY: short })).toThrow(
+      /OTP_HMAC_KEY: must be 32/,
+    );
+    expect(() => loadConfig({ ...required, OTP_HMAC_KEY: short })).not.toThrow(short);
+  });
+
   it('requires APP_ORIGIN', () => {
-    expect(() => loadConfig({ DATABASE_URL: required.DATABASE_URL })).toThrow(/APP_ORIGIN/);
+    expect(() => loadConfig({ ...required, APP_ORIGIN: undefined })).toThrow(/APP_ORIGIN/);
   });
 
   it('parses COOKIE_SECURE strictly', () => {
